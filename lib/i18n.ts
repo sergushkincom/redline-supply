@@ -154,6 +154,7 @@ const dict = {
   measures: { en: 'Measures', de: 'Kennzahlen' },
   totalCost: { en: 'Total cost', de: 'Gesamtkosten' },
   lowest: { en: 'Lowest', de: 'Niedrigster' },
+  bestPrice: { en: 'Best price', de: 'Bester Preis' },
   plainRule: { en: 'Plain-words rule', de: 'Regel in Klartext' },
   rulePlaceholder: { en: 'max 2 suppliers', de: 'max 2 suppliers' },
   applyRule: { en: 'Apply', de: 'Anwenden' },

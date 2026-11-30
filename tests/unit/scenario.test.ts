@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyRules, parseRule, totalCost } from '@/lib/scenario';
+import { applyRules, parseRule, rankByTotal, totalCost } from '@/lib/scenario';
 
 describe('scenario math', () => {
   it('shows quantity times unit price', () => {
@@ -31,5 +31,15 @@ describe('scenario math', () => {
     ]);
     expect(result.suppliers.map((item) => item.supplierId)).toEqual(['b']);
     expect(result.notes).toHaveLength(3);
+  });
+
+  it('ranks by total, then name', () => {
+    const ranked = rankByTotal([
+      { id: 'c', name: 'Cee', totalCents: 50 },
+      { id: 'a', name: 'Aye', totalCents: 10 },
+      { id: 'b', name: 'Bee', totalCents: 50 },
+    ]);
+    expect(ranked.map((item) => item.id)).toEqual(['a', 'b', 'c']);
+    expect(ranked[0]?.totalCents).toBe(10);
   });
 });

@@ -1,20 +1,22 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { FormulaReveal } from '@/components/formula';
+import { RollingNumber } from '@/components/rolling-number';
 import { CampaignTabs } from '@/components/screens/review-screen';
 import { SourceChip } from '@/components/source-chip';
 import { Button } from '@/components/ui/button';
 import { Pill } from '@/components/ui/pill';
+import { useFlipList } from '@/components/use-flip-list';
 import { displayValue } from '@/lib/display';
 import { currentOf } from '@/lib/fields';
 import { formatMoney, formatNumber } from '@/lib/format';
 import { recipientStats } from '@/lib/home';
 import { t } from '@/lib/i18n';
-import { applyRules, lowestIds, parseRule, totalCost, type Rule } from '@/lib/scenario';
+import { applyRules, lowestIds, parseRule, rankByTotal, totalCost, type Rule } from '@/lib/scenario';
 import { useDemo } from '@/lib/store';
-import type { ArticleFieldKey, SeedData, Source, SupplierFieldKey } from '@/lib/types';
+import type { ArticleFieldKey, Locale, SeedData, Source, SupplierFieldKey } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
 export function ResponsesScreen({ id }: { id: string }) {
@@ -66,6 +68,32 @@ export function ResponsesScreen({ id }: { id: string }) {
   const ranked = applyRules(scenarioSuppliers, rules);
   const visible = new Set(ranked.suppliers.map((supplier) => supplier.supplierId));
   const columns = scenarioSuppliers.filter((supplier) => rules.length === 0 || visible.has(supplier.supplierId));
+  const scenarioRows = rankByTotal(
+    columns.map((supplier) => {
+      const lines = supplier.articleIds.map((articleId) => {
+        const article = data.articles.find((item) => item.id === articleId);
+        const units = qty[`${id}:${articleId}`] ?? defaultQty(articleId);
+        const price = quoted(data.changes, id, supplier.contactId, articleId, 'unitPrice');
+        return {
+          articleId,
+          partNo: article?.partNo ?? articleId,
+          name: article?.name ?? '',
+          unitCents: typeof price === 'number' ? price : null,
+          qty: units,
+          totalCents: typeof price === 'number' ? totalCost(price, units).cents : null,
+        };
+      });
+      return {
+        id: supplier.contactId,
+        supplierId: supplier.supplierId,
+        name: supplier.name,
+        rating: supplier.rating,
+        paymentTermsDays: supplier.paymentTermsDays,
+        totalCents: lines.reduce((sum, line) => sum + (line.totalCents ?? 0), 0),
+        lines,
+      };
+    }),
+  );
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-[12px] bg-white shadow-card">
@@ -75,8 +103,8 @@ export function ResponsesScreen({ id }: { id: string }) {
         </p>
         <CampaignTabs id={id} active="responses" responses={stats.responses} />
         <div className="mt-3 flex gap-2 pb-3">
-          <button type="button" className={cn('rounded-[6px] px-3 py-1.5 text-[13px] font-medium', view === 'raw' ? 'bg-brand-soft text-brand' : 'text-secondary')} onClick={() => setView('raw')} aria-pressed={view === 'raw'}>{t(locale, 'raw')}</button>
-          <button type="button" className={cn('rounded-[6px] px-3 py-1.5 text-[13px] font-medium', view === 'scenarios' ? 'bg-brand-soft text-brand' : 'text-secondary')} onClick={() => setView('scenarios')} aria-pressed={view === 'scenarios'}>{t(locale, 'scenarios')}</button>
+          <button type="button" data-testid="view-raw" className={cn('rounded-[6px] px-3 py-1.5 text-[13px] font-medium', view === 'raw' ? 'bg-brand-soft text-brand' : 'text-secondary')} onClick={() => setView('raw')} aria-pressed={view === 'raw'}>{t(locale, 'raw')}</button>
+          <button type="button" data-testid="view-scenarios" className={cn('rounded-[6px] px-3 py-1.5 text-[13px] font-medium', view === 'scenarios' ? 'bg-brand-soft text-brand' : 'text-secondary')} onClick={() => setView('scenarios')} aria-pressed={view === 'scenarios'}>{t(locale, 'scenarios')}</button>
         </div>
       </div>
       {view === 'raw' ? (
@@ -134,6 +162,8 @@ export function ResponsesScreen({ id }: { id: string }) {
                     <input
                       type="number"
                       min={1}
+                      data-testid="scenario-qty"
+                      data-article-id={article.id}
                       value={qty[`${id}:${article.id}`] ?? defaultQty(article.id)}
                       onChange={(event) => setQty(`${id}:${article.id}`, Math.max(1, Number(event.target.value) || 1))}
                       className="mt-1 h-[34px] w-full rounded-[6px] border border-line-strong px-2 text-[13px]"
@@ -168,53 +198,8 @@ export function ResponsesScreen({ id }: { id: string }) {
             <p className="text-[12px] text-tertiary">{t(locale, 'ruleHelp')}</p>
             {ruleError ? <p className="mt-1 text-[12px] text-danger" role="alert">{t(locale, 'ruleError')}</p> : null}
             {rules.length > 0 ? <p className="mt-2 text-[12px] font-medium">{t(locale, 'appliedRules')}: {ranked.notes.join(', ')}</p> : null}
-            {columns.length === 0 ? <p className="mt-6 text-[13px] text-tertiary">{t(locale, 'noAnswers')}</p> : (
-              <div className="mt-3 overflow-auto">
-                <table className="w-full text-left">
-                  <caption className="sr-only">{t(locale, 'scenarios')}</caption>
-                  <thead>
-                    <tr>
-                      <th className="px-2 py-2 text-[12px] font-medium text-tertiary">{t(locale, 'measures')}</th>
-                      {columns.map((supplier) => <th key={supplier.supplierId} className="px-2 py-2 text-[12px] font-medium">{supplier.name}</th>)}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr className="border-t border-line">
-                      <th scope="row" className="px-2 py-3 text-[13px] font-normal text-secondary">{t(locale, 'paymentTerms')}</th>
-                      {columns.map((supplier) => <td key={supplier.supplierId} className="px-2 py-3 text-[13px]">{displayValue('paymentTermsDays', supplier.paymentTermsDays, locale)}</td>)}
-                    </tr>
-                    <tr className="border-t border-line">
-                      <th scope="row" className="px-2 py-3 text-[13px] font-normal text-secondary">{t(locale, 'performance')}</th>
-                      {columns.map((supplier) => <td key={supplier.supplierId} className="px-2 py-3 text-[13px]" aria-label={`${supplier.rating} / 5`}>{'★'.repeat(supplier.rating)}{'☆'.repeat(5 - supplier.rating)}</td>)}
-                    </tr>
-                    <ScenarioRow label={t(locale, 'totalCost')} locale={locale} formula="quantity × unit_price" values={columns.map((supplier) => ({ id: supplier.supplierId, amount: supplier.totalCents, text: formatMoney(supplier.totalCents, locale) }))} />
-                    {articles.map((article) => {
-                      const units = qty[`${id}:${article.id}`] ?? defaultQty(article.id);
-                      const prices = columns.map((supplier) => {
-                        const price = supplier.articleIds.includes(article.id) ? quoted(data.changes, id, supplier.contactId, article.id, 'unitPrice') : null;
-                        return { id: supplier.supplierId, amount: typeof price === 'number' ? price : null, text: typeof price === 'number' ? formatMoney(price, locale) : '—' };
-                      });
-                      const totals = columns.map((supplier) => {
-                        const price = prices.find((item) => item.id === supplier.supplierId)?.amount;
-                        if (typeof price !== 'number') return { id: supplier.supplierId, amount: null, text: '—' };
-                        const cost = totalCost(price, units);
-                        return { id: supplier.supplierId, amount: cost.cents, text: formatMoney(cost.cents, locale), formula: cost.formula, inputs: { quantity: units, unit_price: formatMoney(price, locale) } };
-                      });
-                      return (
-                        <FragmentRows
-                          key={article.id}
-                          title={`${article.name}`}
-                          priceLabel={t(locale, 'unitPrice')}
-                          totalLabel={`${t(locale, 'totalCost')} (${formatNumber(units, locale)})`}
-                          prices={prices}
-                          totals={totals}
-                          locale={locale}
-                        />
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+            {scenarioRows.length === 0 ? <p className="mt-6 text-[13px] text-tertiary">{t(locale, 'noAnswers')}</p> : (
+              <ScenarioRank rows={scenarioRows} locale={locale} />
             )}
           </div>
         </div>
@@ -223,85 +208,85 @@ export function ResponsesScreen({ id }: { id: string }) {
   );
 }
 
-function ScenarioRow({
-  label,
-  values,
-  locale,
-  formula,
-}: {
-  label: string;
-  values: { id: string; amount: number | null; text: string }[];
-  locale: 'en' | 'de';
-  formula?: string;
-}) {
-  const best = lowestIds(values);
-  return (
-    <tr className="border-t border-line">
-      <th scope="row" className="px-2 py-3 text-[13px] font-normal text-secondary">
-        {label}
-        {formula ? <span className="mt-1 block"><FormulaReveal locale={locale} formula={formula} inputs={{}} /></span> : null}
-      </th>
-      {values.map((value) => (
-        <td key={value.id} className={cn('px-2 py-3 text-[13px] tabular', best.has(value.id) && value.amount !== null && 'bg-ready-bg text-ready-fg')}>
-          {value.text}
-          {best.has(value.id) && value.amount !== null ? <span className="ml-2"><Pill tone="ready">{t(locale, 'lowest')}</Pill></span> : null}
-        </td>
-      ))}
-    </tr>
-  );
-}
+const SCENARIO_COLS = 'grid grid-cols-[minmax(0,1.6fr)_112px_120px_minmax(220px,0.9fr)] items-start gap-2 px-2';
 
-function FragmentRows({
-  title,
-  priceLabel,
-  totalLabel,
-  prices,
-  totals,
-  locale,
-}: {
-  title: string;
-  priceLabel: string;
-  totalLabel: string;
-  prices: { id: string; amount: number | null; text: string }[];
-  totals: { id: string; amount: number | null; text: string; formula?: string; inputs?: Record<string, string | number> }[];
-  locale: 'en' | 'de';
-}) {
-  const [open, setOpen] = useState(true);
-  const bestPrice = lowestIds(prices);
-  const bestTotal = lowestIds(totals);
+type ScenarioLine = {
+  articleId: string;
+  partNo: string;
+  name: string;
+  unitCents: number | null;
+  qty: number;
+  totalCents: number | null;
+};
+
+type ScenarioRowModel = {
+  id: string;
+  supplierId: string;
+  name: string;
+  rating: number;
+  paymentTermsDays: number;
+  totalCents: number;
+  lines: ScenarioLine[];
+};
+
+function ScenarioRank({ rows, locale }: { rows: ScenarioRowModel[]; locale: Locale }) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const orderKey = rows.map((row) => row.id).join('|');
+  useFlipList(rootRef, orderKey);
+  const best = lowestIds(rows.map((row) => ({ id: row.id, amount: row.totalCents })));
+  const money = (cents: number) => formatMoney(cents, locale);
+
   return (
-    <>
-      <tr className="border-t border-line bg-subtle">
-        <th scope="colgroup" colSpan={prices.length + 1} className="px-2 py-2 text-left text-[13px] font-medium">
-          <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open}>{open ? '▾' : '▸'} {title}</button>
-        </th>
-      </tr>
-      {open ? (
-        <>
-          <tr>
-            <th scope="row" className="px-2 py-3 text-[13px] font-normal text-secondary">{priceLabel}</th>
-            {prices.map((value) => (
-              <td key={value.id} className={cn('px-2 py-3 text-[13px] tabular', bestPrice.has(value.id) && 'bg-ready-bg text-ready-fg')}>
-                {value.text}
-                {bestPrice.has(value.id) ? <span className="ml-2"><Pill tone="ready">{t(locale, 'lowest')}</Pill></span> : null}
-              </td>
-            ))}
-          </tr>
-          <tr>
-            <th scope="row" className="px-2 py-3 text-[13px] font-normal text-secondary">
-              {totalLabel}
-              <span className="mt-1 block"><FormulaReveal locale={locale} formula="quantity × unit_price" inputs={totals.find((item) => item.inputs)?.inputs ?? { quantity: 0, unit_price: 0 }} /></span>
-            </th>
-            {totals.map((value) => (
-              <td key={value.id} className={cn('px-2 py-3 text-[13px] tabular', bestTotal.has(value.id) && 'bg-ready-bg text-ready-fg')}>
-                {value.text}
-                {bestTotal.has(value.id) ? <span className="ml-2"><Pill tone="ready">{t(locale, 'lowest')}</Pill></span> : null}
-              </td>
-            ))}
-          </tr>
-        </>
-      ) : null}
-    </>
+    <div ref={rootRef} role="table" data-testid="scenario-rank" className="mt-3 min-w-[720px]">
+      <div role="caption" className="sr-only">{t(locale, 'scenarios')}</div>
+      <div role="row" className={cn(SCENARIO_COLS, 'py-2 text-[12px] font-medium text-tertiary')}>
+        <div role="columnheader">{t(locale, 'company')}</div>
+        <div role="columnheader">{t(locale, 'paymentTerms')}</div>
+        <div role="columnheader">{t(locale, 'performance')}</div>
+        <div role="columnheader">{t(locale, 'totalCost')}</div>
+      </div>
+      {rows.map((row) => {
+        const cheapest = best.has(row.id);
+        return (
+          <div
+            role="row"
+            key={row.id}
+            data-testid="scenario-row"
+            data-flip-id={row.id}
+            data-supplier={row.supplierId}
+            data-cents={row.totalCents}
+            data-best={cheapest ? 'true' : 'false'}
+            className={cn(SCENARIO_COLS, 'scenario-row relative border-t border-line py-3')}
+          >
+            <div role="cell" className="min-w-0">
+              <Link className="text-[13px] font-medium text-brand" href={`/suppliers/${row.supplierId}`}>{row.name}</Link>
+              <ul className="mt-1 flex flex-col gap-1">
+                {row.lines.filter((line): line is ScenarioLine & { unitCents: number; totalCents: number } => line.unitCents !== null && line.totalCents !== null).map((line) => (
+                  <li key={line.articleId} data-testid="scenario-line" data-article-id={line.articleId} data-unit-cents={line.unitCents} data-qty={line.qty} className="text-[12px] leading-4 text-tertiary">
+                    <span className="text-secondary">{line.partNo}</span>
+                    <span className="mx-1 text-quaternary">·</span>
+                    <span className="text-foreground">{line.name}</span>
+                    <span className="mt-0.5 block tabular text-secondary">
+                      {formatMoney(line.unitCents, locale)} × {formatNumber(line.qty, locale)} ={' '}
+                      <RollingNumber value={line.totalCents} format={money} testId="line-total" />
+                    </span>
+                    <FormulaReveal locale={locale} formula="quantity × unit_price" inputs={{ quantity: line.qty, unit_price: formatMoney(line.unitCents, locale) }} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div role="cell" className="pt-0.5 text-[13px]">{displayValue('paymentTermsDays', row.paymentTermsDays, locale)}</div>
+            <div role="cell" className="pt-0.5 text-[13px]" aria-label={`${row.rating} / 5`}>{'★'.repeat(row.rating)}{'☆'.repeat(5 - row.rating)}</div>
+            <div role="cell" className={cn('flex flex-wrap items-center gap-2 self-start rounded-[6px] px-2 py-1 text-[13px]', cheapest && 'bg-ready-bg text-ready-fg')}>
+              <RollingNumber value={row.totalCents} format={money} testId="supplier-total" />
+              <span className="inline-flex h-6 min-w-[7.25rem] items-center">
+                {cheapest ? <span data-testid="best-price-badge"><Pill tone="ready">{t(locale, 'bestPrice')}</Pill></span> : null}
+              </span>
+            </div>
+          </div>
+        );
+      })}
+    </div>
   );
 }
 

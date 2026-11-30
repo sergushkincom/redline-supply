@@ -67,6 +67,10 @@ export function applyRules(
   return { suppliers: next, notes };
 }
 
+export function rankByTotal<T extends { id: string; name: string; totalCents: number }>(rows: T[]): T[] {
+  return [...rows].sort((a, b) => a.totalCents - b.totalCents || a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+}
+
 export function lowestIds(values: { id: string; amount: number | null }[]): Set<string> {
   const known = values.filter((item): item is { id: string; amount: number } => item.amount !== null);
   if (known.length === 0) return new Set();
