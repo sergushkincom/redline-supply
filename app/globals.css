@@ -77,8 +77,9 @@ textarea {
 }
 
 .title {
-  font-size: 28px;
-  line-height: 34px;
+  /* 22px on a 375px phone, 28px from about 480px up. Desktop stays at 28/34. */
+  font-size: clamp(22px, 4px + 5vw, 28px);
+  line-height: calc(1em + 6px);
   font-weight: 400;
   letter-spacing: -0.02em;
 }

@@ -234,6 +234,8 @@ const dict = {
   sensitiveNote: { en: 'Sensitive', de: 'Sensibel' },
   close: { en: 'Close', de: 'Schliessen' },
   menu: { en: 'Account menu', de: 'Kontomenü' },
+  openNav: { en: 'Open navigation', de: 'Navigation öffnen' },
+  closeNav: { en: 'Close navigation', de: 'Navigation schliessen' },
   columnsTitle: { en: 'Columns', de: 'Spalten' },
   skip: { en: 'Skip to content', de: 'Zum Inhalt' },
   notFound: { en: 'That page is not in this demo.', de: 'Diese Seite gibt es in der Demo nicht.' },
