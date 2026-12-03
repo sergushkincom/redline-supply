@@ -77,3 +77,189 @@ export function lowestIds(values: { id: string; amount: number | null }[]): Set<
   const min = Math.min(...known.map((item) => item.amount));
   return new Set(known.filter((item) => item.amount === min).map((item) => item.id));
 }
+
+// Quantity scenarios are plans, not saved fields.
+// Ratio 1 (annual volume) keeps the quoted unit price and the supplier risk score.
+// A higher rating discounts a larger quantity more, and starts from a shorter lead time.
+// Lead time and the risk figure are estimates for the plan. They are not written on the supplier.
+export const QUANTITY_SCENARIO_IDS = ['base', 'pilot', 'volume', 'draft'] as const;
+export type QuantityScenarioId = (typeof QUANTITY_SCENARIO_IDS)[number];
+
+const SCENARIO_FACTOR: Record<Exclude<QuantityScenarioId, 'draft'>, number> = {
+  base: 1,
+  pilot: 0.4,
+  volume: 2.5,
+};
+
+export function isQuantityScenario(value: string): value is QuantityScenarioId {
+  return (QUANTITY_SCENARIO_IDS as readonly string[]).includes(value);
+}
+
+export function baselineQty(articleId: string): number {
+  const number = Number(articleId.replace(/\D/g, '')) || 1;
+  return [100, 500, 1000, 2000, 10000][number % 5] ?? 1000;
+}
+
+export function scenarioQuantity(baseline: number, scenario: QuantityScenarioId, draftQty?: number): number {
+  if (scenario === 'draft') return Math.max(1, Math.round(draftQty ?? baseline));
+  return Math.max(1, Math.round(baseline * SCENARIO_FACTOR[scenario]));
+}
+
+export function quantityRatio(quantity: number, baseline: number): number {
+  return quantity / Math.max(1, baseline);
+}
+
+export function volumePriceFactor(ratio: number, rating: number): number {
+  const slope = 0.03 + rating * 0.012;
+  const factor = 1 - (ratio - 1) * slope;
+  return Math.min(1.18, Math.max(0.72, factor));
+}
+
+export function scenarioUnitCents(quotedCents: number, quantity: number, baseline: number, rating: number): number {
+  return Math.round(quotedCents * volumePriceFactor(quantityRatio(quantity, baseline), rating));
+}
+
+export function scenarioLeadDays(paymentTermsDays: number, rating: number, quantity: number, baseline: number): number {
+  const ratio = quantityRatio(quantity, baseline);
+  const base = 14 + Math.round(paymentTermsDays / 10) - rating;
+  const extra = Math.round((ratio - 1) * 8);
+  return Math.max(5, base + extra);
+}
+
+export function scenarioRisk(riskScore: number, quantity: number, baseline: number): number {
+  const ratio = quantityRatio(quantity, baseline);
+  return Math.min(99, Math.max(1, Math.round(riskScore * (0.85 + 0.15 * ratio))));
+}
+
+export function parseCompareParam(param: string | undefined | null): {
+  open: boolean;
+  left: QuantityScenarioId;
+  right: QuantityScenarioId;
+} {
+  const text = param?.trim() ?? '';
+  if (!text) return { open: false, left: 'base', right: 'volume' };
+  const [rawLeft, rawRight] = text.split(',');
+  const left = rawLeft && isQuantityScenario(rawLeft) ? rawLeft : 'base';
+  let right: QuantityScenarioId = rawRight && isQuantityScenario(rawRight) ? rawRight : 'volume';
+  if (rawRight === undefined && left === right) right = left === 'base' ? 'volume' : 'base';
+  return { open: true, left, right };
+}
+
+export type CompareMetric = 'quantity' | 'unitPrice' | 'totalCost' | 'leadTime' | 'risk';
+export type CompareTone = 'ready' | 'bad' | 'neutral';
+
+export function compareTone(left: number, right: number, metric: CompareMetric): CompareTone {
+  if (left === right || metric === 'quantity') return 'neutral';
+  return right < left ? 'ready' : 'bad';
+}
+
+export function valueTone(value: number, other: number, metric: CompareMetric): CompareTone {
+  if (value === other || metric === 'quantity') return 'neutral';
+  return value < other ? 'ready' : 'bad';
+}
+
+export interface CompareLineInput {
+  articleId: string;
+  partNo: string;
+  name: string;
+  quotedCents: number | null;
+}
+
+export interface CompareSupplierInput {
+  id: string;
+  supplierId: string;
+  name: string;
+  rating: number;
+  paymentTermsDays: number;
+  riskScore: number;
+  lines: CompareLineInput[];
+}
+
+export interface CompareLine {
+  articleId: string;
+  partNo: string;
+  name: string;
+  baseline: number;
+  quantity: number;
+  quotedCents: number | null;
+  unitCents: number | null;
+  totalCents: number | null;
+  leadDays: number | null;
+}
+
+export interface CompareSnapshot {
+  id: string;
+  supplierId: string;
+  name: string;
+  rating: number;
+  paymentTermsDays: number;
+  riskScore: number;
+  quantity: number;
+  unitCents: number | null;
+  totalCents: number | null;
+  leadDays: number | null;
+  risk: number;
+  lines: CompareLine[];
+}
+
+export function evaluateScenario(
+  supplier: CompareSupplierInput,
+  scenario: QuantityScenarioId,
+  draft: Record<string, number> = {},
+): CompareSnapshot {
+  const lines: CompareLine[] = supplier.lines.map((line) => {
+    const baseline = baselineQty(line.articleId);
+    const quantity = scenarioQuantity(baseline, scenario, draft[line.articleId]);
+    if (line.quotedCents === null) {
+      return {
+        articleId: line.articleId,
+        partNo: line.partNo,
+        name: line.name,
+        baseline,
+        quantity,
+        quotedCents: null,
+        unitCents: null,
+        totalCents: null,
+        leadDays: null,
+      };
+    }
+    const unitCents = scenarioUnitCents(line.quotedCents, quantity, baseline, supplier.rating);
+    return {
+      articleId: line.articleId,
+      partNo: line.partNo,
+      name: line.name,
+      baseline,
+      quantity,
+      quotedCents: line.quotedCents,
+      unitCents,
+      totalCents: totalCost(unitCents, quantity).cents,
+      leadDays: scenarioLeadDays(supplier.paymentTermsDays, supplier.rating, quantity, baseline),
+    };
+  });
+  const priced = lines.filter(
+    (line): line is CompareLine & { unitCents: number; totalCents: number; leadDays: number } =>
+      line.unitCents !== null && line.totalCents !== null && line.leadDays !== null,
+  );
+  const quantity = lines.reduce((sum, line) => sum + line.quantity, 0);
+  const pricedQty = priced.reduce((sum, line) => sum + line.quantity, 0);
+  const pricedBaseline = priced.reduce((sum, line) => sum + line.baseline, 0);
+  const total = priced.length > 0 ? priced.reduce((sum, line) => sum + line.totalCents, 0) : null;
+  const leads = priced.map((line) => line.leadDays);
+  return {
+    id: supplier.id,
+    supplierId: supplier.supplierId,
+    name: supplier.name,
+    rating: supplier.rating,
+    paymentTermsDays: supplier.paymentTermsDays,
+    riskScore: supplier.riskScore,
+    quantity,
+    unitCents: pricedQty > 0 && total !== null ? Math.round(total / pricedQty) : null,
+    totalCents: total,
+    leadDays: leads.length > 0 ? Math.max(...leads) : null,
+    risk:
+      pricedBaseline > 0
+        ? scenarioRisk(supplier.riskScore, pricedQty, pricedBaseline)
+        : Math.min(99, Math.max(1, Math.round(supplier.riskScore))),
+    lines,
+  };
+}
