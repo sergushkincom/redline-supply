@@ -1,9 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useRef, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { FormulaReveal } from '@/components/formula';
 import { RollingNumber } from '@/components/rolling-number';
+import { ScenarioCompare } from '@/components/scenario-compare';
 import { CampaignTabs } from '@/components/screens/review-screen';
 import { SourceChip } from '@/components/source-chip';
 import { Button } from '@/components/ui/button';
@@ -14,22 +16,50 @@ import { currentOf } from '@/lib/fields';
 import { formatMoney, formatNumber } from '@/lib/format';
 import { recipientStats } from '@/lib/home';
 import { t } from '@/lib/i18n';
-import { applyRules, lowestIds, parseRule, rankByTotal, totalCost, type Rule } from '@/lib/scenario';
+import {
+  applyRules,
+  baselineQty,
+  lowestIds,
+  parseCompareParam,
+  parseRule,
+  rankByTotal,
+  totalCost,
+  type CompareSupplierInput,
+  type QuantityScenarioId,
+  type Rule,
+} from '@/lib/scenario';
 import { useDemo } from '@/lib/store';
 import type { ArticleFieldKey, Locale, SeedData, Source, SupplierFieldKey } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
-export function ResponsesScreen({ id }: { id: string }) {
+export function ResponsesScreen({ id, compare }: { id: string; compare?: string }) {
   const data = useDemo((state) => state.data);
   const locale = useDemo((state) => state.locale);
   const qty = useDemo((state) => state.qty);
   const setQty = useDemo((state) => state.setQty);
-  const [view, setView] = useState<'raw' | 'scenarios'>('raw');
+  const router = useRouter();
+  const pathname = usePathname();
+  const initialCompare = parseCompareParam(compare);
+  const [view, setView] = useState<'raw' | 'scenarios' | 'compare'>(initialCompare.open ? 'compare' : 'raw');
+  const [pair, setPair] = useState<{ left: QuantityScenarioId; right: QuantityScenarioId }>({
+    left: initialCompare.left,
+    right: initialCompare.right,
+  });
   const [rules, setRules] = useState<Rule[]>([]);
   const [draft, setDraft] = useState('');
   const [ruleError, setRuleError] = useState(false);
   const campaign = data.campaigns.find((item) => item.id === id);
   const template = data.templates.find((item) => item.id === campaign?.templateId);
+
+  useEffect(() => {
+    const next = parseCompareParam(compare);
+    if (next.open) {
+      setView('compare');
+      setPair({ left: next.left, right: next.right });
+      return;
+    }
+    setView((current) => (current === 'compare' ? 'scenarios' : current));
+  }, [compare]);
 
   const answered = useMemo(
     () => campaign?.recipients.filter((recipient) => recipient.state === 'answered' || recipient.state === 'partial') ?? [],
@@ -50,7 +80,7 @@ export function ResponsesScreen({ id }: { id: string }) {
       let total = 0;
       for (const articleId of recipient.articleIds) {
         const price = quoted(data.changes, id, recipient.contactId, articleId, 'unitPrice');
-        const units = qty[`${id}:${articleId}`] ?? defaultQty(articleId);
+        const units = qty[`${id}:${articleId}`] ?? baselineQty(articleId);
         if (typeof price === 'number') total += totalCost(price, units).cents;
       }
       return {
@@ -72,7 +102,7 @@ export function ResponsesScreen({ id }: { id: string }) {
     columns.map((supplier) => {
       const lines = supplier.articleIds.map((articleId) => {
         const article = data.articles.find((item) => item.id === articleId);
-        const units = qty[`${id}:${articleId}`] ?? defaultQty(articleId);
+        const units = qty[`${id}:${articleId}`] ?? baselineQty(articleId);
         const price = quoted(data.changes, id, supplier.contactId, articleId, 'unitPrice');
         return {
           articleId,
@@ -95,6 +125,17 @@ export function ResponsesScreen({ id }: { id: string }) {
     }),
   );
 
+  function showCompare(left: QuantityScenarioId, right: QuantityScenarioId) {
+    setPair({ left, right });
+    setView('compare');
+    router.replace(showComparePair(pathname, { left, right }), { scroll: false });
+  }
+
+  function showView(next: 'raw' | 'scenarios') {
+    setView(next);
+    if (compare || view === 'compare') router.replace(pathname, { scroll: false });
+  }
+
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-[12px] bg-white shadow-card">
       <div className="border-b border-line px-5 pt-4">
@@ -103,11 +144,23 @@ export function ResponsesScreen({ id }: { id: string }) {
         </p>
         <CampaignTabs id={id} active="responses" responses={stats.responses} />
         <div className="mt-3 flex gap-2 pb-3">
-          <button type="button" data-testid="view-raw" className={cn('rounded-[6px] px-3 py-1.5 text-[13px] font-medium', view === 'raw' ? 'bg-brand-soft text-brand' : 'text-secondary')} onClick={() => setView('raw')} aria-pressed={view === 'raw'}>{t(locale, 'raw')}</button>
-          <button type="button" data-testid="view-scenarios" className={cn('rounded-[6px] px-3 py-1.5 text-[13px] font-medium', view === 'scenarios' ? 'bg-brand-soft text-brand' : 'text-secondary')} onClick={() => setView('scenarios')} aria-pressed={view === 'scenarios'}>{t(locale, 'scenarios')}</button>
+          <button type="button" data-testid="view-raw" className={cn('rounded-[6px] px-3 py-1.5 text-[13px] font-medium', view === 'raw' ? 'bg-brand-soft text-brand' : 'text-secondary')} onClick={() => showView('raw')} aria-pressed={view === 'raw'}>{t(locale, 'raw')}</button>
+          <button type="button" data-testid="view-scenarios" className={cn('rounded-[6px] px-3 py-1.5 text-[13px] font-medium', view === 'scenarios' ? 'bg-brand-soft text-brand' : 'text-secondary')} onClick={() => showView('scenarios')} aria-pressed={view === 'scenarios'}>{t(locale, 'scenarios')}</button>
+          <button type="button" data-testid="view-compare" className={cn('rounded-[6px] px-3 py-1.5 text-[13px] font-medium', view === 'compare' ? 'bg-brand-soft text-brand' : 'text-secondary')} onClick={() => showCompare(pair.left, pair.right)} aria-pressed={view === 'compare'}>{t(locale, 'compare')}</button>
         </div>
       </div>
-      {view === 'raw' ? (
+      {view === 'compare' ? (
+        <div className="min-h-0 flex-1 overflow-auto px-5 py-4">
+          <ScenarioCompare
+            suppliers={compareSuppliers(data, id)}
+            draft={draftQty(qty, id)}
+            locale={locale}
+            left={pair.left}
+            right={pair.right}
+            onPair={showCompare}
+          />
+        </div>
+      ) : view === 'raw' ? (
         <div className="min-h-0 flex-1 overflow-auto">
           {answered.length === 0 ? <p className="px-5 py-8 text-[13px] text-tertiary">{t(locale, 'noAnswers')}</p> : (
             <table className="w-full text-left">
@@ -164,7 +217,7 @@ export function ResponsesScreen({ id }: { id: string }) {
                       min={1}
                       data-testid="scenario-qty"
                       data-article-id={article.id}
-                      value={qty[`${id}:${article.id}`] ?? defaultQty(article.id)}
+                      value={qty[`${id}:${article.id}`] ?? baselineQty(article.id)}
                       onChange={(event) => setQty(`${id}:${article.id}`, Math.max(1, Number(event.target.value) || 1))}
                       className="mt-1 h-[34px] w-full rounded-[6px] border border-line-strong px-2 text-[13px]"
                     />
@@ -172,6 +225,17 @@ export function ResponsesScreen({ id }: { id: string }) {
                 </li>
               ))}
             </ul>
+            <Button
+              variant="secondary"
+              className="mt-3 w-full"
+              data-testid="open-compare"
+              onClick={() => {
+                const next = pairFromDraft(articles, qty, id);
+                showCompare(next.left, next.right);
+              }}
+            >
+              {t(locale, 'compareQuantities')}
+            </Button>
           </aside>
           <div className="min-w-0 flex-1 overflow-auto p-3">
             <form
@@ -305,7 +369,57 @@ function currentValue(data: SeedData, entity: 'supplier' | 'article', entityId: 
   return article?.fields[field as ArticleFieldKey]?.at(-1)?.value ?? null;
 }
 
-function defaultQty(articleId: string): number {
-  const number = Number(articleId.replace(/\D/g, '')) || 1;
-  return [100, 500, 1000, 2000, 10000][number % 5] ?? 1000;
+function showComparePair(pathname: string, next: { left: QuantityScenarioId; right: QuantityScenarioId }): string {
+  return `${pathname}?compare=${next.left},${next.right}`;
+}
+
+function draftQty(qty: Record<string, number>, campaignId: string): Record<string, number> {
+  const prefix = `${campaignId}:`;
+  const next: Record<string, number> = {};
+  for (const [key, value] of Object.entries(qty)) {
+    if (key.startsWith(prefix)) next[key.slice(prefix.length)] = value;
+  }
+  return next;
+}
+
+function pairFromDraft(
+  articles: { id: string }[],
+  qty: Record<string, number>,
+  campaignId: string,
+): { left: QuantityScenarioId; right: QuantityScenarioId } {
+  const edited = articles.some((article) => {
+    const value = qty[`${campaignId}:${article.id}`];
+    return value !== undefined && value !== baselineQty(article.id);
+  });
+  return edited ? { left: 'draft', right: 'base' } : { left: 'base', right: 'volume' };
+}
+
+function compareSuppliers(data: SeedData, campaignId: string): CompareSupplierInput[] {
+  const campaign = data.campaigns.find((item) => item.id === campaignId);
+  if (!campaign) return [];
+  const rows: CompareSupplierInput[] = [];
+  for (const recipient of campaign.recipients) {
+    if (recipient.state !== 'answered') continue;
+    const supplier = data.suppliers.find((item) => item.id === recipient.supplierId);
+    if (!supplier) continue;
+    const terms = currentOf(supplier.fields.paymentTermsDays).value;
+    rows.push({
+      id: recipient.contactId,
+      supplierId: supplier.id,
+      name: supplier.name,
+      rating: supplier.rating,
+      paymentTermsDays: typeof terms === 'number' ? terms : 0,
+      riskScore: supplier.riskScore,
+      lines: recipient.articleIds.map((articleId) => {
+        const article = data.articles.find((item) => item.id === articleId);
+        return {
+          articleId,
+          partNo: article?.partNo ?? articleId,
+          name: article?.name ?? '',
+          quotedCents: quoted(data.changes, campaignId, recipient.contactId, articleId, 'unitPrice'),
+        };
+      }),
+    });
+  }
+  return rows;
 }
