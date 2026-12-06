@@ -57,18 +57,18 @@ export function ReviewScreen({ id }: { id: string }) {
   const counts = tally(changes);
 
   return (
-    <div className="flex h-full min-h-0 overflow-hidden rounded-[12px] bg-white shadow-card">
-      <div className="flex min-w-0 flex-1 flex-col">
-        <div className="border-b border-line px-5 pt-4">
-          <p className="text-[12px] leading-4 font-medium text-tertiary">
+    <div className="flex h-full min-h-0 flex-col overflow-x-hidden overflow-y-auto rounded-[12px] bg-white shadow-card xl:flex-row xl:overflow-hidden">
+      <div className="flex min-w-0 flex-1 flex-col xl:min-h-0 xl:overflow-hidden">
+        <div className="sticky top-0 z-10 border-b border-line bg-white px-4 pt-4 xl:static xl:z-auto xl:px-5">
+          <p className="text-[12px] leading-4 font-medium break-words text-tertiary">
             <Link href="/requests" className="text-brand">
               {t(locale, 'requests')}
             </Link>
             <span> / {campaign.name}</span>
           </p>
-          <CampaignTabs id={id} active="review" responses={stats.responses} />
+          <CampaignTabs id={id} active="review" responses={stats.responses} className="flex-wrap" />
         </div>
-        <div className="min-h-0 flex-1 overflow-auto">
+        <div className="xl:min-h-0 xl:flex-1 xl:overflow-auto">
           {campaign.status === 'closed' ? <p className="mx-5 mt-4 rounded-[8px] bg-subtle px-3 py-2 text-[13px] text-secondary">{t(locale, 'closedReview')}</p> : null}
           {changes.length === 0 ? <p className="px-5 py-10 text-[13px] text-tertiary">{t(locale, 'noneYet')}</p> : null}
           <div className="px-3 py-3" onKeyDown={(event) => moveFocus(event)}>
@@ -80,8 +80,8 @@ export function ReviewScreen({ id }: { id: string }) {
               const isClosed = closed[supplierId];
               return (
                 <section key={supplierId} className="mb-3 overflow-hidden rounded-[12px] border border-line">
-                  <header className="flex flex-wrap items-center gap-3 bg-subtle px-3 py-2">
-                    <button type="button" className="flex items-center gap-2 text-[13px] font-medium" onClick={() => setClosed((state) => ({ ...state, [supplierId]: !state[supplierId] }))} aria-expanded={!isClosed}>
+                  <header className="flex flex-wrap items-center gap-x-3 gap-y-2 bg-subtle px-3 py-2">
+                    <button type="button" className="flex max-w-full items-center gap-2 text-left text-[13px] font-medium break-words" onClick={() => setClosed((state) => ({ ...state, [supplierId]: !state[supplierId] }))} aria-expanded={!isClosed}>
                       {isClosed ? <ChevronRight size={16} aria-hidden /> : <ChevronDown size={16} aria-hidden />}
                       {supplier?.name ?? supplierId}
                     </button>
@@ -98,7 +98,7 @@ export function ReviewScreen({ id }: { id: string }) {
                         {groupTally.toReview} {t(locale, 'toReview')}
                       </span>
                     </p>
-                    <span className="ml-auto flex gap-2">
+                    <span className="ml-auto flex max-w-full flex-wrap justify-end gap-2">
                       <Menu
                         trigger={<Button variant="secondary">{t(locale, 'approveAll')}</Button>}
                         items={[
@@ -148,7 +148,7 @@ export function ReviewScreen({ id }: { id: string }) {
           </p>
         </div>
       </div>
-      <aside className="flex w-[300px] shrink-0 flex-col gap-4 border-l border-line p-4">
+      <aside data-testid="review-summary" className="flex w-full shrink-0 flex-col gap-4 border-t border-line p-4 xl:w-[300px] xl:border-t-0 xl:border-l">
         <div>
           <h2 className="text-[13px] leading-[18px] font-medium">
             {t(locale, 'requiredApprovals')}{' '}
@@ -178,7 +178,7 @@ export function ReviewScreen({ id }: { id: string }) {
           </p>
         ) : null}
         {block === 'need-head' ? <p className="text-[12px] leading-4 text-tertiary">{t(locale, 'headFinishes')}</p> : null}
-        <Button data-testid="finish-review" disabled={block !== 'ready'} onClick={() => finish(id)}>
+        <Button data-testid="finish-review" className="w-full xl:w-auto" disabled={block !== 'ready'} onClick={() => finish(id)}>
           {t(locale, 'finish')}
         </Button>
         <p className="text-[12px] leading-4 text-tertiary">{formatDate(data.demoNow, locale, true)}</p>
@@ -190,7 +190,7 @@ export function ReviewScreen({ id }: { id: string }) {
 function Section({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div>
-      <p className="border-b border-line bg-white px-3 py-2 text-[12px] leading-4 font-medium text-tertiary">{label}</p>
+      <p className="border-b border-line bg-white px-3 py-2 text-[12px] leading-4 font-medium break-words text-tertiary">{label}</p>
       {children}
     </div>
   );
@@ -237,41 +237,46 @@ function DiffRow({
       data-testid="review-row"
       data-field={change.field}
       data-motion-tick={motionTick}
-      className="grid grid-cols-[minmax(140px,1.1fr)_minmax(120px,1fr)_minmax(140px,1.1fr)_minmax(160px,0.9fr)_92px] items-center gap-2 border-b border-line px-3"
-      style={{ minHeight: 48 }}
+      className="review-grid scroll-mt-28 border-b border-line xl:scroll-mt-0"
     >
-      <div className="text-[13px] leading-[18px] text-secondary">
+      <div className="review-grid-label min-w-0 text-[13px] leading-[18px] break-words text-secondary">
         {fieldLabel(locale, change.field)}
         {conflict ? <span className="mt-0.5 block text-[12px] text-wait-fg">{t(locale, 'conflict')}</span> : null}
       </div>
-      <div className="min-w-0 text-[13px] leading-[18px] text-tertiary">
+      <div className="review-grid-old min-w-0 text-[13px] leading-[18px] text-tertiary">
+        <p className="mb-0.5 text-[12px] leading-4 font-medium text-tertiary xl:hidden">{t(locale, 'current')}</p>
         <span
           key={motionTick}
           data-testid="old-value"
-          className={cn('inline-block max-w-full truncate', showStrike && 'review-old', showStrike && motionTick > 0 && 'review-strike')}
+          className={cn('inline-block max-w-full whitespace-normal break-words xl:truncate', showStrike && 'review-old', showStrike && motionTick > 0 && 'review-strike')}
         >
           {displayValue(change.field, change.from, locale)}
         </span>
       </div>
-      <div
-        data-testid="proposed-value"
-        className={cn(
-          'relative isolate rounded-[6px] px-2 py-1 text-[13px] leading-[18px] font-medium',
-          approved && 'bg-ready-bg text-ready-fg',
-          rejected && 'bg-bad-bg text-bad-fg',
-        )}
-      >
-        {motionTick > 0 && !rejected ? (
-          <span key={motionTick} data-testid="value-flash" className="review-flash pointer-events-none absolute inset-0 -z-10 rounded-[6px]" aria-hidden />
-        ) : null}
-        <span className="relative block truncate">{displayValue(change.field, change.to, locale)}</span>
-        {rejected ? <span className="relative ml-2 text-[12px] font-semibold">{t(locale, 'rejectedMark')}</span> : null}
-        {approved ? <span className="relative ml-2 text-[12px] font-medium">{t(locale, 'approvedWord')}</span> : null}
-        {meter ? <ApprovalMeter changeId={change.id} done={meter.done} need={meter.need} locale={locale} animate={motionTick > 0} /> : null}
-        {conflict && !rejected ? <span className="relative mt-0.5 block text-[12px] text-tertiary">{t(locale, 'conflictHint')}</span> : null}
+      <div className="review-grid-proposed min-w-0">
+        <p className="mb-0.5 text-[12px] leading-4 font-medium text-tertiary xl:hidden">{t(locale, 'proposed')}</p>
+        <div
+          data-testid="proposed-value"
+          className={cn(
+            'relative isolate rounded-[6px] px-2 py-1 text-[13px] leading-[18px] font-medium',
+            approved && 'bg-ready-bg text-ready-fg',
+            rejected && 'bg-bad-bg text-bad-fg',
+          )}
+        >
+          {motionTick > 0 && !rejected ? (
+            <span key={motionTick} data-testid="value-flash" className="review-flash pointer-events-none absolute inset-0 -z-10 rounded-[6px]" aria-hidden />
+          ) : null}
+          <span className="relative block max-w-full whitespace-normal break-words xl:truncate">{displayValue(change.field, change.to, locale)}</span>
+          {rejected ? <span className="relative ml-2 text-[12px] font-semibold">{t(locale, 'rejectedMark')}</span> : null}
+          {approved ? <span className="relative ml-2 text-[12px] font-medium">{t(locale, 'approvedWord')}</span> : null}
+          {meter ? <ApprovalMeter changeId={change.id} done={meter.done} need={meter.need} locale={locale} animate={motionTick > 0} /> : null}
+          {conflict && !rejected ? <span className="relative mt-0.5 block text-[12px] text-tertiary">{t(locale, 'conflictHint')}</span> : null}
+        </div>
       </div>
-      <SourceChip source={change.source} locale={locale} />
-      <div className="flex justify-end gap-1">
+      <div className="review-grid-source min-w-0">
+        <SourceChip source={change.source} locale={locale} />
+      </div>
+      <div className="review-grid-actions flex shrink-0 justify-end gap-2 self-start xl:gap-1 xl:self-center">
         <button
           type="button"
           data-review-action="approve"
@@ -280,7 +285,7 @@ function DiffRow({
           aria-pressed={approved}
           disabled={!allowed}
           onClick={() => onDecide(change.id, 'approve')}
-          className={cn('inline-flex size-[34px] items-center justify-center rounded-[6px] border', approved ? 'border-ready-dot bg-ready-bg text-ready-dot' : 'border-line-strong bg-white text-secondary')}
+          className={cn('inline-flex size-11 shrink-0 items-center justify-center rounded-[6px] border xl:size-[34px]', approved ? 'border-ready-dot bg-ready-bg text-ready-dot' : 'border-line-strong bg-white text-secondary')}
         >
           <Check size={16} aria-hidden />
         </button>
@@ -292,7 +297,7 @@ function DiffRow({
           aria-pressed={rejected}
           disabled={!allowed}
           onClick={() => onDecide(change.id, 'reject')}
-          className={cn('inline-flex size-[34px] items-center justify-center rounded-[6px] border', rejected ? 'border-bad-dot bg-bad-bg text-bad-dot' : 'border-line-strong bg-white text-secondary')}
+          className={cn('inline-flex size-11 shrink-0 items-center justify-center rounded-[6px] border xl:size-[34px]', rejected ? 'border-bad-dot bg-bad-bg text-bad-dot' : 'border-line-strong bg-white text-secondary')}
         >
           <X size={16} aria-hidden />
         </button>
@@ -364,7 +369,7 @@ function moveFocus(event: KeyboardEvent<HTMLDivElement>) {
   next?.focus();
 }
 
-export function CampaignTabs({ id, active, responses }: { id: string; active: 'overview' | 'responses' | 'review'; responses: number }) {
+export function CampaignTabs({ id, active, responses, className }: { id: string; active: 'overview' | 'responses' | 'review'; responses: number; className?: string }) {
   const locale = useDemo((state) => state.locale);
   const tabs = [
     { key: 'overview' as const, href: `/requests/${id}`, label: t(locale, 'overview') },
@@ -372,7 +377,7 @@ export function CampaignTabs({ id, active, responses }: { id: string; active: 'o
     { key: 'review' as const, href: `/requests/${id}/review`, label: t(locale, 'reviewTab') },
   ];
   return (
-    <div className="mt-3 flex gap-1" role="tablist">
+    <div className={cn('mt-3 flex gap-1', className)} role="tablist">
       {tabs.map((tab) => (
         <Link
           key={tab.key}

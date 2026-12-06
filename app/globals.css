@@ -97,6 +97,69 @@ textarea {
   line-height: 16px;
 }
 
+/* Five columns from 1280px, matching the desktop review row.
+   Narrower widths stack the name, the two values and the source, and keep the actions beside the name. */
+.review-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "label actions"
+    "old old"
+    "proposed proposed"
+    "source source";
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 6px;
+  padding: 12px;
+}
+
+.review-grid-label {
+  grid-area: label;
+}
+
+.review-grid-old {
+  grid-area: old;
+}
+
+.review-grid-proposed {
+  grid-area: proposed;
+}
+
+.review-grid-source {
+  grid-area: source;
+}
+
+.review-grid-actions {
+  grid-area: actions;
+}
+
+@media (min-width: 1280px) {
+  .review-grid {
+    grid-template-columns: minmax(140px, 1.1fr) minmax(120px, 1fr) minmax(140px, 1.1fr) minmax(160px, 0.9fr) 92px;
+    grid-template-areas: none;
+    gap: 8px;
+    min-height: 48px;
+    padding: 0 12px;
+  }
+
+  .review-grid-label,
+  .review-grid-old,
+  .review-grid-proposed,
+  .review-grid-source,
+  .review-grid-actions {
+    grid-area: auto;
+  }
+}
+
+@media (max-width: 1279px) {
+  .review-grid-source button {
+    max-width: 100%;
+    overflow: visible;
+    text-overflow: unset;
+    white-space: normal;
+  }
+}
+
 .review-old {
   position: relative;
 }
