@@ -38,6 +38,7 @@ export function DataGrid<T extends { id: string }>({
   selected,
   onSelectedChange,
   pageSize = 20,
+  pinName = true,
 }: {
   rows: T[];
   columns: GridColumn<T>[];
@@ -48,6 +49,7 @@ export function DataGrid<T extends { id: string }>({
   selected?: RowSelectionState;
   onSelectedChange?: (next: RowSelectionState) => void;
   pageSize?: number;
+  pinName?: boolean;
 }) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const defs = useMemo<ColumnDef<T>[]>(() => {
@@ -91,7 +93,9 @@ export function DataGrid<T extends { id: string }>({
     state: {
       sorting,
       rowSelection: selected ?? {},
-      columnPinning: { left: [selectable ? 'select' : '', visible.includes('name') ? 'name' : visible[0] ?? ''].filter(Boolean) },
+      columnPinning: {
+        left: [selectable ? 'select' : '', pinName && visible.includes('name') ? 'name' : ''].filter(Boolean),
+      },
     },
     onSortingChange: setSorting,
     onRowSelectionChange: (updater) => {
@@ -127,6 +131,7 @@ export function DataGrid<T extends { id: string }>({
                       'border-b border-line px-3 text-[12px] leading-4 font-medium text-tertiary',
                       header.column.getCanSort() && 'cursor-pointer',
                     )}
+                    data-column={header.column.id}
                     style={{ height: 40, minWidth: header.column.id === 'select' ? 40 : 120, ...pinStyle(header.column, '#F4F5F7') }}
                     onClick={header.column.getToggleSortingHandler()}
                   >
@@ -142,7 +147,7 @@ export function DataGrid<T extends { id: string }>({
             {table.getRowModel().rows.map((row) => (
               <tr key={row.id} className="hover:bg-hover" style={{ height: 48 }}>
                 {row.getVisibleCells().map((cell) => (
-                  <td key={cell.id} className="border-b border-line px-3 text-[13px] leading-[18px] whitespace-nowrap text-foreground" style={pinStyle(cell.column, '#FFFFFF')}>
+                  <td key={cell.id} data-column={cell.column.id} className="border-b border-line px-3 text-[13px] leading-[18px] whitespace-nowrap text-foreground" style={pinStyle(cell.column, '#FFFFFF')}>
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </td>
                 ))}

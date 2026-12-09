@@ -46,6 +46,7 @@ The demo clock is 20 Nov 2026, Europe/Berlin, so expiry and due dates do not dri
 - Two quantity scenarios sit side by side on the responses screen. Open it from Scenarios, or with `?compare=pilot,volume`. Annual volume keeps the quoted price. Pilot lot, volume award and the draft quantities move unit price, lead time and risk by a visible formula. Those figures are not written on the supplier. Lower price, cost, lead time and risk read as better. Switching scenarios counts the numbers. Reduced motion shows the result at once.
 - The RoHS campaign and the CBAM campaign both start in review. One is the field-diff screen, the other is what moves the coverage numbers.
 - "Unfinished" means recipients who have not fully answered.
+- Each request row has a four-step strip: Sent, responses so far, review, approved. The line fills up to the current state, and the response step shows how many suppliers have answered. Hover, keyboard focus, or a tap (when hover is unavailable) opens a small peek with the best unit price still in play and the deadline. A rejected price is left out. Reduced motion shows the peek and the fill at once.
 - There is no phone number on a supplier. Streets are invented.
 - The product name in the UI is Redline Supply until a final name is chosen.
 - Sparklines are Recharts. The in-cell spend bar is a plain meter so 64 rows stay light.
