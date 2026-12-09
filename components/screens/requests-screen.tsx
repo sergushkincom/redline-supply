@@ -7,11 +7,11 @@ import { DataGrid, type GridColumn } from '@/components/data-grid';
 import { Button } from '@/components/ui/button';
 import { Pill, type PillTone } from '@/components/ui/pill';
 import { Sheet } from '@/components/ui/sheet';
+import { RequestProgress } from '@/components/request-progress';
 import { coverage } from '@/lib/coverage';
-import { formatDate } from '@/lib/format';
+import { formatDate, formatPercent } from '@/lib/format';
 import { recipientStats } from '@/lib/home';
 import { t } from '@/lib/i18n';
-import { formatPercent } from '@/lib/format';
 import { countForCoverage, suggestRecipients } from '@/lib/suggest';
 import { useDemo } from '@/lib/store';
 import type { Campaign, Regulation } from '@/lib/types';
@@ -27,14 +27,32 @@ export function RequestsScreen() {
   const sendCampaign = useDemo((state) => state.sendCampaign);
   const compose = params.get('compose') === '1';
   const [open, setOpen] = useState(compose);
+  const [pinName, setPinName] = useState(true);
   useEffect(() => {
     if (compose) setOpen(true);
   }, [compose]);
+  useEffect(() => {
+    const query = window.matchMedia('(min-width: 768px)');
+    const apply = () => setPinName(query.matches);
+    apply();
+    query.addEventListener('change', apply);
+    return () => query.removeEventListener('change', apply);
+  }, []);
   const presetSuppliers = (params.get('suppliers') ?? '').split(',').filter(Boolean);
   const regulation = (params.get('regulation') ?? '').toUpperCase();
 
   const columns: GridColumn<Campaign>[] = [
-    { id: 'name', header: t(locale, 'campaignName'), sortValue: (row) => row.name, cell: (row) => <Link className="font-medium text-brand" href={`/requests/${row.id}`}>{row.name}</Link> },
+    {
+      id: 'name',
+      header: t(locale, 'campaignName'),
+      sortValue: (row) => row.name,
+      cell: (row) => (
+        <div className="flex flex-col gap-1.5 py-1.5">
+          <Link className="font-medium text-brand" href={`/requests/${row.id}`}>{row.name}</Link>
+          <RequestProgress campaign={row} changes={data.changes} locale={locale} now={data.demoNow} />
+        </div>
+      ),
+    },
     { id: 'tags', header: t(locale, 'tags'), sortValue: (row) => row.tags.join(','), cell: (row) => row.tags.join(', ') },
     { id: 'status', header: t(locale, 'status'), sortValue: (row) => row.status, cell: (row) => <Pill tone={statusTone(row.status)}>{t(locale, row.status === 'in_review' ? 'inReview' : row.status)}</Pill> },
     { id: 'sent', header: t(locale, 'sentOn'), sortValue: (row) => row.sentAt ?? '', cell: (row) => (row.sentAt ? formatDate(row.sentAt, locale) : t(locale, 'draft')) },
@@ -51,7 +69,7 @@ export function RequestsScreen() {
       </div>
       {data.campaigns.length === 0 ? <p className="px-5 text-[13px] text-tertiary">{t(locale, 'emptyCampaigns')}</p> : null}
       <div className="min-h-0 flex-1">
-        <DataGrid rows={[...data.campaigns].sort((a, b) => (b.sentAt ?? '').localeCompare(a.sentAt ?? ''))} columns={columns} visible={columns.map((column) => column.id)} locale={locale} caption={t(locale, 'requests')} />
+        <DataGrid rows={[...data.campaigns].sort((a, b) => (b.sentAt ?? '').localeCompare(a.sentAt ?? ''))} columns={columns} visible={columns.map((column) => column.id)} locale={locale} caption={t(locale, 'requests')} pinName={pinName} />
       </div>
       <CreateSheet
         open={open}
