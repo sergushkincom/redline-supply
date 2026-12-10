@@ -95,7 +95,7 @@ npm i && npm run data && npm run dev
 
 ## Roadmap
 
-[DENYS: what you want to build next]. Ideas: a real supplier-facing form, LLM extraction behind `lib/extract`, ERP import, email reminders.
+Ideas for what could come next: a real supplier-facing form, LLM extraction behind `lib/extract`, ERP import, email reminders.
 
 ## License
 
