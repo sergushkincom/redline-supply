@@ -20,6 +20,8 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - name: Static export guard
+        run: node scripts/check-static-export.mjs
 
   e2e:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'

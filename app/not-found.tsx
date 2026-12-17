@@ -1,6 +1,8 @@
 import Link from 'next/link';
+import { Suspense } from 'react';
+import { DynamicFallback } from '@/components/routes/dynamic-fallback';
 
-export default function NotFound() {
+function NotFoundMessage() {
   return (
     <div className="flex h-full flex-col items-start justify-center rounded-[12px] bg-white px-8 shadow-card">
       <h1 className="title">Redline Supply</h1>
@@ -9,5 +11,13 @@ export default function NotFound() {
         Go home
       </Link>
     </div>
+  );
+}
+
+export default function NotFound() {
+  return (
+    <Suspense fallback={null}>
+      <DynamicFallback notFound={<NotFoundMessage />} />
+    </Suspense>
   );
 }

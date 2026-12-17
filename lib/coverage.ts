@@ -1,7 +1,7 @@
 import { currentOf } from './fields';
 import type { Regulation, SeedData } from './types';
 
-const REGULATIONS: Regulation[] = ['CBAM', 'REACH', 'RoHS', 'EUDR', 'LkSG'];
+export const REGULATIONS: Regulation[] = ['CBAM', 'REACH', 'RoHS', 'EUDR', 'LkSG'];
 
 export function asRegulation(value: string): Regulation | null {
   const upper = value.toUpperCase();
