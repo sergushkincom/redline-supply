@@ -227,6 +227,7 @@ const dict = {
   requiredApprovals: { en: 'Required approvals', de: 'Erforderliche Freigaben' },
   reviewed: { en: 'Reviewed', de: 'Geprüft' },
   waiting: { en: 'Waiting', de: 'Wartet' },
+  supplierDone: { en: 'Done', de: 'Fertig' },
   finish: { en: 'Finish review', de: 'Prüfung abschliessen' },
   finishBody: { en: 'You are being asked to approve this request. Once every row is decided, finish the review.', de: 'Bitte prüfen Sie diese Anfrage. Wenn jede Zeile entschieden ist, schliessen Sie die Prüfung ab.' },
   needSecond: { en: 'Needs a second approver', de: 'Braucht eine zweite Freigabe' },
