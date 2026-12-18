@@ -35,6 +35,7 @@ Other commands: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`
 
 - Visual tokens: `app/globals.css`. Light theme only. Body `#EEF1F8`, sidebar `#E8ECF5`, primary `#3069E6`. Do not add a second brand colour or a dark theme.
 - Review rules: `lib/review.ts`. Sensitive price threshold: `PRICE_THRESHOLD_CENTS` in `lib/fields.ts`.
+- Review list motion: `components/use-height-tween.ts`. Groups fold, a decided row washes, and a finished supplier shows a Done pill.
 - Seed and campaigns: `lib/mock/generate.ts`.
 - Demo state: `lib/store.ts`. "Reset demo" restores the seed.
 

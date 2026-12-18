@@ -1,12 +1,13 @@
 'use client';
 
-import { Check, ChevronDown, ChevronRight, X } from 'lucide-react';
+import { Check, ChevronDown, X } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, useState, type ReactNode, type KeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type KeyboardEvent } from 'react';
 import { SourceChip } from '@/components/source-chip';
 import { Button } from '@/components/ui/button';
 import { Menu } from '@/components/ui/menu';
 import { Pill } from '@/components/ui/pill';
+import { clearTween, prefersReducedMotion, tweenHeight, useHeightTween } from '@/components/use-height-tween';
 import { displayValue } from '@/lib/display';
 import { approverCount } from '@/lib/fields';
 import { formatDate } from '@/lib/format';
@@ -27,6 +28,11 @@ export function ReviewScreen({ id }: { id: string }) {
   const campaign = data.campaigns.find((item) => item.id === id);
   const changes = data.changes.filter((change) => change.campaignId === id);
   const [closed, setClosed] = useState<Record<string, boolean>>({});
+  const listRef = useRef<HTMLDivElement>(null);
+  const layoutVersion = changes
+    .map((change) => `${change.id}:${change.state}:${change.decisions.map((item) => `${item.userId}${item.decision}`).join('.')}`)
+    .join('|');
+  useHeightTween(listRef, layoutVersion);
 
   const groups = useMemo(() => {
     if (!campaign) return [];
@@ -68,21 +74,30 @@ export function ReviewScreen({ id }: { id: string }) {
           </p>
           <CampaignTabs id={id} active="review" responses={stats.responses} className="flex-wrap" />
         </div>
-        <div className="xl:min-h-0 xl:flex-1 xl:overflow-auto">
+        <div className="xl:min-h-0 xl:flex-1 xl:overflow-auto [overflow-anchor:none]">
           {campaign.status === 'closed' ? <p className="mx-5 mt-4 rounded-[8px] bg-subtle px-3 py-2 text-[13px] text-secondary">{t(locale, 'closedReview')}</p> : null}
           {changes.length === 0 ? <p className="px-5 py-10 text-[13px] text-tertiary">{t(locale, 'noneYet')}</p> : null}
-          <div className="px-3 py-3" onKeyDown={(event) => moveFocus(event)}>
+          <div ref={listRef} className="px-3 py-3" onKeyDown={(event) => moveFocus(event)}>
             {groups.map(([supplierId, rows]) => {
               const supplier = data.suppliers.find((item) => item.id === supplierId);
               const groupTally = tally(rows);
               const supplierRows = rows.filter((change) => change.entity === 'supplier');
               const articleIds = [...new Set(rows.filter((change) => change.entity === 'article').map((change) => change.entityId))];
               const isClosed = closed[supplierId];
+              const bodyId = `supplier-fields-${supplierId}`;
+              const settled = rows.length > 0 && groupTally.toReview === 0;
               return (
-                <section key={supplierId} className="mb-3 overflow-hidden rounded-[12px] border border-line">
-                  <header className="flex flex-wrap items-center gap-x-3 gap-y-2 bg-subtle px-3 py-2">
-                    <button type="button" className="flex max-w-full items-center gap-2 text-left text-[13px] font-medium break-words" onClick={() => setClosed((state) => ({ ...state, [supplierId]: !state[supplierId] }))} aria-expanded={!isClosed}>
-                      {isClosed ? <ChevronRight size={16} aria-hidden /> : <ChevronDown size={16} aria-hidden />}
+                <section key={supplierId} data-testid="supplier-group" className="mb-3 overflow-hidden rounded-[12px] border border-line">
+                  <header data-height-id={`header-${supplierId}`} className="flex flex-wrap items-center gap-x-3 gap-y-2 bg-subtle px-3 py-2">
+                    <button
+                      type="button"
+                      data-testid="supplier-toggle"
+                      className="flex max-w-full items-center gap-2 text-left text-[13px] font-medium break-words"
+                      onClick={() => setClosed((state) => ({ ...state, [supplierId]: !state[supplierId] }))}
+                      aria-expanded={!isClosed}
+                      aria-controls={bodyId}
+                    >
+                      <ChevronDown size={16} aria-hidden className={cn('shrink-0 transition-transform duration-[380ms] ease-[cubic-bezier(0.4,0,0.2,1)]', isClosed && '-rotate-90')} />
                       {supplier?.name ?? supplierId}
                     </button>
                     <p className="text-[12px] leading-4 font-medium">
@@ -98,6 +113,11 @@ export function ReviewScreen({ id }: { id: string }) {
                         {groupTally.toReview} {t(locale, 'toReview')}
                       </span>
                     </p>
+                    {settled ? (
+                      <span data-testid="supplier-done">
+                        <Pill tone="ready">{t(locale, 'supplierDone')}</Pill>
+                      </span>
+                    ) : null}
                     <span className="ml-auto flex max-w-full flex-wrap justify-end gap-2">
                       <Menu
                         trigger={<Button variant="secondary">{t(locale, 'approveAll')}</Button>}
@@ -117,28 +137,26 @@ export function ReviewScreen({ id }: { id: string }) {
                       />
                     </span>
                   </header>
-                  {isClosed ? null : (
-                    <div>
-                      {supplierRows.length > 0 ? (
-                        <Section label={t(locale, 'supplierFields')}>
-                          {supplierRows.map((change) => (
+                  <GroupBody open={!isClosed} id={bodyId}>
+                    {supplierRows.length > 0 ? (
+                      <Section label={t(locale, 'supplierFields')}>
+                        {supplierRows.map((change) => (
+                          <DiffRow key={change.id} change={change} rows={rows} locale={locale} role={role} requiredApprovals={campaign.requiredApprovals} onDecide={decideChange} closed={campaign.status === 'closed'} />
+                        ))}
+                      </Section>
+                    ) : null}
+                    {articleIds.map((articleId) => {
+                      const article = data.articles.find((item) => item.id === articleId);
+                      const articleRows = rows.filter((change) => change.entityId === articleId);
+                      return (
+                        <Section key={articleId} label={article ? `${article.name} · ${article.partNo}` : articleId}>
+                          {articleRows.map((change) => (
                             <DiffRow key={change.id} change={change} rows={rows} locale={locale} role={role} requiredApprovals={campaign.requiredApprovals} onDecide={decideChange} closed={campaign.status === 'closed'} />
                           ))}
                         </Section>
-                      ) : null}
-                      {articleIds.map((articleId) => {
-                        const article = data.articles.find((item) => item.id === articleId);
-                        const articleRows = rows.filter((change) => change.entityId === articleId);
-                        return (
-                          <Section key={articleId} label={article ? `${article.name} · ${article.partNo}` : articleId}>
-                            {articleRows.map((change) => (
-                              <DiffRow key={change.id} change={change} rows={rows} locale={locale} role={role} requiredApprovals={campaign.requiredApprovals} onDecide={decideChange} closed={campaign.status === 'closed'} />
-                            ))}
-                          </Section>
-                        );
-                      })}
-                    </div>
-                  )}
+                      );
+                    })}
+                  </GroupBody>
                 </section>
               );
             })}
@@ -196,8 +214,70 @@ function Section({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function prefersReducedMotion(): boolean {
-  return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function GroupBody({ open, id, children }: { open: boolean; id: string; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [present, setPresent] = useState(open);
+  const first = useRef(true);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+
+    if (first.current) {
+      first.current = false;
+      if (!open) {
+        el.style.height = '0px';
+        el.style.overflow = 'hidden';
+      }
+      return;
+    }
+
+    if (!open && !present) {
+      el.style.transition = 'none';
+      el.style.height = '0px';
+      el.style.overflow = 'hidden';
+      return;
+    }
+
+    if (prefersReducedMotion()) {
+      if (open) {
+        setPresent(true);
+        clearTween(el);
+      } else {
+        el.style.transition = 'none';
+        el.style.height = '0px';
+        el.style.overflow = 'hidden';
+        setPresent(false);
+      }
+      return;
+    }
+
+    if (open && !present) {
+      setPresent(true);
+      return;
+    }
+
+    if (open) {
+      const from = el.getBoundingClientRect().height;
+      el.style.transition = 'none';
+      el.style.height = 'auto';
+      const to = el.getBoundingClientRect().height;
+      el.style.height = `${from}px`;
+      void el.offsetHeight;
+      return tweenHeight(el, from, to, () => {
+        if (ref.current) clearTween(ref.current);
+      });
+    }
+
+    const from = el.getBoundingClientRect().height;
+    return tweenHeight(el, from, 0, () => setPresent(false));
+  }, [open, present]);
+
+  return (
+    <div ref={ref} id={id} data-testid="supplier-body" data-open={open ? 'true' : 'false'} inert={!open} aria-hidden={open ? undefined : true}>
+      {present ? children : null}
+    </div>
+  );
 }
 
 function DiffRow({
@@ -231,13 +311,38 @@ function DiffRow({
   if (done > seen.current) ticks.current += 1;
   seen.current = done;
   const motionTick = ticks.current;
+  const decisionKey = change.decisions.map((item) => `${item.userId}:${item.decision}`).join('|');
+  const seenKey = useRef(decisionKey);
+  const pulses = useRef(0);
+  const pulseKind = useRef<'approve' | 'reject' | null>(null);
+  if (decisionKey !== seenKey.current) {
+    const latest = change.decisions[change.decisions.length - 1];
+    if (latest?.decision === 'approve' || latest?.decision === 'reject') {
+      pulses.current += 1;
+      pulseKind.current = latest.decision;
+    }
+    seenKey.current = decisionKey;
+  }
+  const pulse = pulses.current;
+  const kind = pulseKind.current;
+  const rowRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = rowRef.current;
+    if (!el || pulse === 0 || prefersReducedMotion()) return;
+    el.style.animation = 'none';
+    void el.offsetWidth;
+    el.style.animation = '';
+  }, [pulse]);
 
   return (
     <div
+      ref={rowRef}
       data-testid="review-row"
       data-field={change.field}
+      data-height-id={change.id}
       data-motion-tick={motionTick}
-      className="review-grid scroll-mt-28 border-b border-line xl:scroll-mt-0"
+      data-row-mark={pulse > 0 ? kind ?? undefined : undefined}
+      className={cn('review-grid scroll-mt-28 border-b border-line xl:scroll-mt-0', pulse > 0 && 'review-row-mark')}
     >
       <div className="review-grid-label min-w-0 text-[13px] leading-[18px] break-words text-secondary">
         {fieldLabel(locale, change.field)}
@@ -361,7 +466,7 @@ function ApprovalMeter({
 
 function moveFocus(event: KeyboardEvent<HTMLDivElement>) {
   if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
-  const buttons = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('[data-review-action]')];
+  const buttons = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('[data-review-action]')].filter((button) => !button.closest('[inert]'));
   const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
   if (index < 0) return;
   event.preventDefault();
