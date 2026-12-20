@@ -213,6 +213,31 @@ textarea {
   transition: width 640ms cubic-bezier(0.25, 0.1, 0.25, 1);
 }
 
+.review-row-mark[data-row-mark='approve'] {
+  --review-wash: var(--color-ready-bg);
+  animation: review-row-wash 800ms ease forwards;
+}
+
+.review-row-mark[data-row-mark='reject'] {
+  --review-wash: var(--color-bad-bg);
+  animation: review-row-wash 800ms ease forwards;
+}
+
+@keyframes review-row-wash {
+  0% {
+    background-color: transparent;
+  }
+  12% {
+    background-color: var(--review-wash);
+  }
+  42% {
+    background-color: var(--review-wash);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
 .request-progress-fill {
   transition: width 480ms cubic-bezier(0.25, 0.1, 0.25, 1);
 }
@@ -257,6 +282,11 @@ textarea {
   .review-fill,
   .request-progress-fill {
     transition: none !important;
+  }
+
+  .review-row-mark {
+    animation: none !important;
+    background-color: transparent !important;
   }
 
   .request-peek {
