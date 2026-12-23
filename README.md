@@ -1,10 +1,10 @@
 # Redline Supply
 
+Live demo: [redline.sergushkin.dev](https://redline.sergushkin.dev)
+
 > Ask suppliers once. Approve every change. Keep the history.
 
 ![Review and approve](docs/screenshots/review.png)
-
-Live demo: [redline-supply-seven.vercel.app](https://redline-supply-seven.vercel.app)
 
 ## The problem
 

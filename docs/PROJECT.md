@@ -14,7 +14,7 @@ Redline Supply is a clickable prototype of one procurement loop: see a gap in su
 
 First version. Local demo with seeded data. No login, no email, no ERP connection.
 
-Live URL: https://redline-supply-seven.vercel.app
+Live URL: https://redline.sergushkin.dev
 
 ## Stack
 
