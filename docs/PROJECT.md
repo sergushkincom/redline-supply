@@ -51,12 +51,13 @@ The demo clock is 20 Nov 2026, Europe/Berlin, so expiry and due dates do not dri
 - There is no phone number on a supplier. Streets are invented.
 - The product name in the UI is Redline Supply until a final name is chosen.
 - Sparklines are Recharts. The in-cell spend bar is a plain meter so 64 rows stay light.
+- `metadataBase` is the public address, so link previews load their image. Without it the build writes localhost.
 
 ## Open questions
 
-- [DENYS: final product name, if it is not Redline Supply]
-- [DENYS: whether lead time should stay scenario math or become a field the supplier answers]
-- [DENYS: whether the live demo should keep local changes or always reset]
+- The final product name, if it is not Redline Supply.
+- Whether lead time stays scenario math or becomes a field the supplier answers.
+- Whether the live demo keeps local changes or always resets.
 - A real supplier form, document extraction and ERP import are out of this version. The seams are `lib/extract`, `lib/send` and the `erp_import` source.
 
 ## Owner

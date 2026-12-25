@@ -8,6 +8,8 @@ const inter = Inter({ subsets: ['latin'], weight: ['400', '500', '600'], variabl
 const mono = JetBrains_Mono({ subsets: ['latin'], weight: ['400'], variable: '--font-jetbrains' });
 
 export const metadata: Metadata = {
+  // Link previews need a full address. Without this the build writes localhost into them.
+  metadataBase: new URL('https://redline.sergushkin.dev'),
   title: 'Redline Supply',
   description: 'Ask suppliers once. Approve every change. Keep the history.',
 };
