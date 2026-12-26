@@ -10,7 +10,8 @@ const mono = JetBrains_Mono({ subsets: ['latin'], weight: ['400'], variable: '--
 export const metadata: Metadata = {
   // Link previews need a full address. Without this the build writes localhost into them.
   metadataBase: new URL('https://redline.sergushkin.dev'),
-  title: 'Redline Supply',
+  // Each screen names itself, so tabs, bookmarks and history can be told apart.
+  title: { default: 'Redline Supply', template: '%s · Redline Supply' },
   description: 'Ask suppliers once. Approve every change. Keep the history.',
 };
 
