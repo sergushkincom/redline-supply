@@ -38,6 +38,10 @@ const UNKNOWN_KEY: Record<Regulation, CopyKey> = {
   LkSG: 'lksgUnknown',
 };
 
+// Kept outside the component. A new array on every render makes the table regroup, reset its page
+// and render again, without end.
+const GROUPING = ['cnCode'];
+
 export function ReportScreen({ regulation }: { regulation: Regulation }) {
   const data = useDemo((state) => state.data);
   const locale = useDemo((state) => state.locale);
@@ -57,12 +61,13 @@ export function ReportScreen({ regulation }: { regulation: Regulation }) {
   const table = useReactTable({
     data: result.rows,
     columns,
-    state: { grouping: ['cnCode'], expanded },
+    state: { grouping: GROUPING, expanded },
     onExpandedChange: setExpanded,
     getCoreRowModel: getCoreRowModel(),
     getGroupedRowModel: getGroupedRowModel(),
     getExpandedRowModel: getExpandedRowModel(),
     autoResetExpanded: false,
+    autoResetPageIndex: false,
   });
   useEffect(() => setReady(true), []);
 
