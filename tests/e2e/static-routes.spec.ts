@@ -28,6 +28,25 @@ test('an address outside the demo still says so', async ({ page }) => {
   await expect(page.getByText('That page is not in this demo.')).toBeVisible();
 });
 
+test('every regulation in the report list opens its report', async ({ page }) => {
+  for (const name of ['CBAM', 'REACH', 'RoHS', 'EUDR', 'LkSG']) {
+    await page.goto('/reports/cbam');
+    await page.getByRole('link', { name, exact: true }).last().click();
+    await expect(page).toHaveURL(new RegExp(`/reports/${name.toLowerCase()}$`));
+    await expect(page.getByRole('heading', { level: 1, name, exact: true })).toBeVisible();
+    await expect(page).toHaveTitle(`${name} coverage · Redline Supply`);
+  }
+});
+
+test('a report still responds after a row is opened', async ({ page }) => {
+  await page.goto('/reports/cbam');
+  const group = page.locator('tbody button[aria-expanded]').first();
+  await group.click();
+  await expect(group).toHaveAttribute('aria-expanded', 'true');
+  await group.click();
+  await expect(group).toHaveAttribute('aria-expanded', 'false');
+});
+
 test('each screen has its own page title', async ({ page }) => {
   const titles: string[] = [];
   for (const path of ['/', '/suppliers', '/articles', '/requests', '/requests/cmp_rohs', '/requests/cmp_rohs/responses', '/requests/cmp_rohs/review', '/suppliers/s01', '/reports/cbam']) {

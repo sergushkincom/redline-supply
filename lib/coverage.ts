@@ -4,8 +4,9 @@ import type { Regulation, SeedData } from './types';
 export const REGULATIONS: Regulation[] = ['CBAM', 'REACH', 'RoHS', 'EUDR', 'LkSG'];
 
 export function asRegulation(value: string): Regulation | null {
-  const upper = value.toUpperCase();
-  return REGULATIONS.includes(upper as Regulation) ? (upper as Regulation) : null;
+  // RoHS and LkSG are mixed case, so compare without case and return the canonical spelling.
+  const name = value.toLowerCase();
+  return REGULATIONS.find((regulation) => regulation.toLowerCase() === name) ?? null;
 }
 
 export interface CoverageSupplier {
