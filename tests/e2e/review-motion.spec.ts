@@ -89,10 +89,26 @@ test('a supplier group folds without jumping the list', async ({ page }) => {
     const toggle = section.querySelector<HTMLButtonElement>('[data-testid="supplier-toggle"]');
     const next = section.nextElementSibling as HTMLElement | null;
     if (!body || !toggle || !next) return null;
+    // Hold the height transition 90 ms in by its own clock. On a busy machine it can
+    // start late, so 90 ms after the click may still be the first frame.
+    const holdAt90 = async () => {
+      for (let frame = 0; frame < 120; frame += 1) {
+        const height = body
+          .getAnimations()
+          .find((animation) => (animation as CSSTransition).transitionProperty === 'height');
+        if (height) {
+          height.pause();
+          height.currentTime = 90;
+          return height;
+        }
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+      }
+      throw new Error('The supplier body never started a height transition');
+    };
     const before = body.getBoundingClientRect().height;
     const beforeNext = next.getBoundingClientRect().top;
     toggle.click();
-    await new Promise((resolve) => setTimeout(resolve, 90));
+    const folding = await holdAt90();
     const started = {
       target: body.style.height,
       duration: getComputedStyle(body).transitionDuration,
@@ -102,6 +118,8 @@ test('a supplier group folds without jumping the list', async ({ page }) => {
       height: body.getBoundingClientRect().height,
       next: next.getBoundingClientRect().top,
     };
+    folding.play();
+    await folding.finished;
     await new Promise((resolve) => setTimeout(resolve, 450));
     const closed = {
       height: body.getBoundingClientRect().height,
@@ -109,9 +127,11 @@ test('a supplier group folds without jumping the list', async ({ page }) => {
       rows: body.querySelectorAll('[data-testid="review-row"]').length,
     };
     toggle.click();
-    await new Promise((resolve) => setTimeout(resolve, 90));
+    const unfolding = await holdAt90();
     const reopenTarget = Number.parseFloat(body.style.height);
     const reopening = body.getBoundingClientRect().height;
+    unfolding.play();
+    await unfolding.finished;
     await new Promise((resolve) => setTimeout(resolve, 450));
     const opened = body.getBoundingClientRect().height;
     return { before, beforeNext, started, mid, closed, reopenTarget, reopening, opened };
