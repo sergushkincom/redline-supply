@@ -27,3 +27,13 @@ test('an address outside the demo still says so', async ({ page }) => {
   await page.goto('/requests/cmp_missing/extra');
   await expect(page.getByText('That page is not in this demo.')).toBeVisible();
 });
+
+test('each screen has its own page title', async ({ page }) => {
+  const titles: string[] = [];
+  for (const path of ['/', '/suppliers', '/articles', '/requests', '/requests/cmp_rohs', '/requests/cmp_rohs/responses', '/requests/cmp_rohs/review', '/suppliers/s01', '/reports/cbam']) {
+    await page.goto(path);
+    await expect(page).toHaveTitle(/Redline Supply$/);
+    titles.push(await page.title());
+  }
+  expect(new Set(titles).size).toBe(titles.length);
+});

@@ -51,6 +51,7 @@ The demo clock is 20 Nov 2026, Europe/Berlin, so expiry and due dates do not dri
 - There is no phone number on a supplier. Streets are invented.
 - The product name in the UI is Redline Supply until a final name is chosen.
 - Sparklines are Recharts. The in-cell spend bar is a plain meter so 64 rows stay light.
+- Each screen has its own page title, in English in both languages, because the page is a static file.
 - `metadataBase` is the public address, so link previews load their image. Without it the build writes localhost.
 
 ## Open questions

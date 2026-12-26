@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { ReportScreen } from '@/components/screens/report-screen';
 import { REGULATIONS, asRegulation } from '@/lib/coverage';
@@ -6,6 +7,11 @@ import { REGULATIONS, asRegulation } from '@/lib/coverage';
 export function generateStaticParams() {
   const names = new Set(REGULATIONS.flatMap((name) => [name.toLowerCase(), name]));
   return [...names].map((regulation) => ({ regulation }));
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ regulation: string }> }): Promise<Metadata> {
+  const { regulation } = await params;
+  return { title: `${asRegulation(regulation) ?? regulation} coverage` };
 }
 
 export default async function Page({ params }: { params: Promise<{ regulation: string }> }) {
