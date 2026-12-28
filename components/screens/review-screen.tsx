@@ -66,6 +66,7 @@ export function ReviewScreen({ id }: { id: string }) {
     <div className="flex h-full min-h-0 flex-col overflow-x-hidden overflow-y-auto rounded-[12px] bg-white shadow-card xl:flex-row xl:overflow-hidden">
       <div className="flex min-w-0 flex-1 flex-col xl:min-h-0 xl:overflow-hidden">
         <div className="sticky top-0 z-10 border-b border-line bg-white px-4 pt-4 xl:static xl:z-auto xl:px-5">
+          <h1 className="sr-only">{t(locale, 'titleReview', { name: campaign.name })}</h1>
           <p className="text-[12px] leading-4 font-medium break-words text-tertiary">
             <Link href="/requests" className="text-brand">
               {t(locale, 'requests')}

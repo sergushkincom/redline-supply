@@ -77,6 +77,7 @@ export function SuppliersScreen({ mode }: { mode: 'suppliers' | 'articles' }) {
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-[12px] bg-white shadow-card">
+      <h1 className="sr-only">{t(locale, mode)}</h1>
       <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">
         <div className="flex rounded-[8px] bg-muted p-0.5">
           <Link href="/suppliers" className={cn('rounded-[6px] px-3 py-1.5 text-[13px] font-medium', mode === 'suppliers' ? 'bg-white text-brand' : 'text-secondary')}>{t(locale, 'suppliers')}</Link>

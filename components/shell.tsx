@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { SiteFooter } from '@/components/site-footer';
 import { Button } from '@/components/ui/button';
 import { t } from '@/lib/i18n';
+import { tabTitle } from '@/lib/page-title';
 import { useDemo } from '@/lib/store';
 import type { Role } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -51,6 +52,19 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     document.documentElement.lang = locale;
   }, [locale]);
+
+  // The built files carry English titles. The tab follows the chosen language here,
+  // and keeps it when a new screen brings its own English title in.
+  const title = tabTitle(pathname, locale, data);
+  useEffect(() => {
+    function apply() {
+      if (document.title !== title) document.title = title;
+    }
+    apply();
+    const observer = new MutationObserver(apply);
+    observer.observe(document.head, { childList: true, characterData: true, subtree: true });
+    return () => observer.disconnect();
+  }, [title]);
 
   useEffect(() => {
     if (!navOpen) return;
@@ -229,9 +243,9 @@ export function AppShell({ children }: { children: ReactNode }) {
               </button>
             </div>
           ) : null}
-          <div id="content" className="min-h-0 flex-1 px-3 pb-3">
+          <main id="content" className="min-h-0 flex-1 px-3 pb-3">
             {children}
-          </div>
+          </main>
         </div>
       </div>
       <SiteFooter />
