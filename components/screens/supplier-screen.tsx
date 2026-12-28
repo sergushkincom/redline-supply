@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
+import { SupplierTimeline } from '@/components/supplier-timeline';
 import { SourceChip } from '@/components/source-chip';
 import { Sparkline } from '@/components/sparkline';
 import { Sheet } from '@/components/ui/sheet';
@@ -32,7 +33,6 @@ export function SupplierScreen({ id, tab }: { id: string; tab: string }) {
   const tasks = data.tasks.filter((task) => task.supplierId === id);
   const evaluations = data.evaluations.filter((item) => item.supplierId === id);
   const requests = data.campaigns.filter((campaign) => campaign.recipients.some((recipient) => recipient.supplierId === id));
-  const activities = data.activities.filter((item) => item.supplierId === id).sort((a, b) => b.at.localeCompare(a.at));
   const contacts = data.contacts.filter((contact) => contact.supplierId === id);
   const documents = data.documents.filter((document) => document.supplierId === id);
   const expired = new Set(expiredDocuments(data, id).map((document) => document.id));
@@ -102,19 +102,10 @@ export function SupplierScreen({ id, tab }: { id: string; tab: string }) {
           </div>
           <div className="min-h-0 flex-1 overflow-auto p-4">
             {currentTab === 'activity' ? (
-              <ol className="flex flex-col gap-3">
-                {activities.length === 0 ? <li className="text-[13px] text-tertiary">{t(locale, 'noActivity')}</li> : null}
-                {activities.map((item) => (
-                  <li key={item.id} className="rounded-[12px] border border-line p-3">
-                    <div className="flex items-center justify-between gap-3">
-                      <p className="text-[13px] font-medium">{item.title}</p>
-                      <time className="text-[12px] text-tertiary" dateTime={item.at}>{formatDate(item.at, locale)}</time>
-                    </div>
-                    {item.body ? <p className="mt-2 whitespace-pre-wrap text-[13px] text-secondary">{item.body}</p> : null}
-                    {item.link ? <Link href={item.link} className="mt-2 inline-block text-[13px] font-medium text-brand">{t(locale, 'openProfile')}</Link> : null}
-                  </li>
-                ))}
-              </ol>
+              <div>
+                <p className="mb-3 text-[12px] text-tertiary">{t(locale, 'timelineHint')}</p>
+                <SupplierTimeline supplierId={id} />
+              </div>
             ) : null}
             {currentTab === 'details' ? (
               <div className="flex flex-col">
