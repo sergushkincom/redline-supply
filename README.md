@@ -48,7 +48,7 @@ Suppliers. Saved views, filters, a column picker and bulk "Request data".
 
 ![Suppliers](docs/screenshots/suppliers.png)
 
-Supplier. Activity, field sources and version history.
+Supplier. History timeline, field sources and version history.
 
 ![Supplier](docs/screenshots/supplier.png)
 

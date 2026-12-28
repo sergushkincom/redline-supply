@@ -32,8 +32,9 @@ test('walks the seven screens and finishes a review', async ({ page }) => {
   await expect(page.getByRole('table')).toBeVisible();
   await page.screenshot({ path: 'docs/screenshots/articles.png' });
 
-  await page.goto('/suppliers/s01?tab=details');
+  await page.goto('/suppliers/s01');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.getByTestId('supplier-timeline')).toBeVisible();
   await page.screenshot({ path: 'docs/screenshots/supplier.png' });
 
   await page.goto('/requests');

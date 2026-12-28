@@ -32,7 +32,7 @@ The demo clock is 20 Nov 2026, Europe/Berlin, so expiry and due dates do not dri
 |---|---|
 | `/` | What needs the current role |
 | `/suppliers`, `/articles` | Filterable directories |
-| `/suppliers/[id]` | Profile, field history, activity |
+| `/suppliers/[id]` | Profile, field history, and a vertical history timeline |
 | `/requests`, `/requests/[id]` | Campaigns and recipient states |
 | `/requests/[id]/responses` | Raw answers, quantity scenarios, and a side-by-side compare (`?compare=pilot,volume`) |
 | `/requests/[id]/review` | Field-by-field approval |
@@ -51,6 +51,7 @@ The demo clock is 20 Nov 2026, Europe/Berlin, so expiry and due dates do not dri
 - There is no phone number on a supplier. Streets are invented.
 - The product name in the UI is Redline Supply until a final name is chosen.
 - Sparklines are Recharts. The in-cell spend bar is a plain meter so 64 rows stay light.
+- The supplier activity tab is a vertical timeline of requests, replies, review decisions and certificates. Each row opens on click. Certificates sit on their expiry date, because the seed stores no received date. The rail follows the vertical layout in Lifeline by Evil Rabbit (MIT).
 - Each screen has its own page title, in English in both languages, because the page is a static file.
 - `metadataBase` is the public address, so link previews load their image. Without it the build writes localhost.
 
