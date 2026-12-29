@@ -56,3 +56,24 @@ test('each screen has its own page title', async ({ page }) => {
   }
   expect(new Set(titles).size).toBe(titles.length);
 });
+
+test('the tab title follows the language, also after moving on', async ({ page }) => {
+  await page.goto('/suppliers');
+  await expect(page).toHaveTitle('Suppliers · Redline Supply');
+  await page.getByRole('button', { name: 'DE', exact: true }).click();
+  await expect(page).toHaveTitle('Lieferanten · Redline Supply');
+  await page.getByRole('navigation').getByRole('link', { name: 'Berichte' }).click();
+  await expect(page).toHaveTitle('CBAM-Abdeckung · Redline Supply');
+  await page.goto('/requests/cmp_rohs/review');
+  await expect(page).toHaveTitle(/^Prüfung: .+ · Redline Supply$/);
+  await page.getByRole('button', { name: 'EN', exact: true }).click();
+  await expect(page).toHaveTitle(/^Review: .+ · Redline Supply$/);
+});
+
+test('each screen has one main area and one first-level heading', async ({ page }) => {
+  for (const path of ['/', '/suppliers', '/articles', '/requests', '/requests/cmp_rohs', '/requests/cmp_rohs/responses', '/requests/cmp_rohs/review', '/suppliers/s01', '/reports/cbam']) {
+    await page.goto(path);
+    await expect(page.getByRole('main')).toHaveCount(1);
+    await expect(page.getByRole('main').getByRole('heading', { level: 1 }), path).toHaveCount(1);
+  }
+});
