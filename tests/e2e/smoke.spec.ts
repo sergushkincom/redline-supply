@@ -72,6 +72,7 @@ test('walks the seven screens and finishes a review', async ({ page }) => {
 
   await page.goto('/reports/cbam');
   await expect(page.getByRole('heading', { name: 'CBAM' })).toBeVisible();
+  await expect(page.getByTestId('supplier-mosaic')).toBeVisible();
   await page.screenshot({ path: 'docs/screenshots/report.png' });
   await page.getByTestId('request-status').click({ noWaitAfter: true });
   await page.waitForURL(/compose=1/);
