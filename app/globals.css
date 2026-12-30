@@ -259,6 +259,39 @@ textarea {
   background: #fff;
 }
 
+.mosaic-tile-in {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mosaic-tile-in 420ms cubic-bezier(0.25, 0.1, 0.25, 1) both;
+}
+
+@keyframes mosaic-tile-in {
+  from {
+    transform: scale(0.92);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+.mosaic-gap-fill {
+  background-color: #f8e4de;
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0 5px,
+    rgba(184, 68, 46, 0.55) 5px 6.5px
+  );
+}
+
+.mosaic-hatch-swatch {
+  background-color: #f8e4de;
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0 2px,
+    #c14f39 2px 3.5px
+  );
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -296,5 +329,11 @@ textarea {
   .scenario-row {
     transform: none !important;
     transition: none !important;
+  }
+
+  .mosaic-tile-in {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
   }
 }

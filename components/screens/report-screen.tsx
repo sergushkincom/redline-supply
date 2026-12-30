@@ -10,8 +10,9 @@ import {
 } from '@tanstack/react-table';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
-import { Cell, Legend, Pie, PieChart, Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, CartesianGrid, Legend, Tooltip, XAxis, YAxis } from 'recharts';
 import { FormulaReveal } from '@/components/formula';
+import { SupplierMosaic } from '@/components/supplier-mosaic';
 import { Button } from '@/components/ui/button';
 import { Pill } from '@/components/ui/pill';
 import { coverage, type CoverageRow } from '@/lib/coverage';
@@ -47,7 +48,13 @@ export function ReportScreen({ regulation }: { regulation: Regulation }) {
   const locale = useDemo((state) => state.locale);
   const [ready, setReady] = useState(false);
   const [expanded, setExpanded] = useState<ExpandedState>({});
+  const [supplierFilter, setSupplierFilter] = useState<string | null>(null);
   const result = useMemo(() => coverage(data, regulation), [data, regulation]);
+  const tableRows = useMemo(
+    () => (supplierFilter ? result.rows.filter((row) => row.supplierId === supplierFilter) : result.rows),
+    [result.rows, supplierFilter],
+  );
+  const selectedSupplier = supplierFilter ? result.bySupplier.find((item) => item.supplierId === supplierFilter) : null;
   const columns = useMemo<ColumnDef<CoverageRow>[]>(
     () => [
       { accessorKey: 'cnCode', header: t(locale, 'cnCode') },
@@ -59,7 +66,7 @@ export function ReportScreen({ regulation }: { regulation: Regulation }) {
     [locale],
   );
   const table = useReactTable({
-    data: result.rows,
+    data: tableRows,
     columns,
     state: { grouping: GROUPING, expanded },
     onExpandedChange: setExpanded,
@@ -70,6 +77,19 @@ export function ReportScreen({ regulation }: { regulation: Regulation }) {
     autoResetPageIndex: false,
   });
   useEffect(() => setReady(true), []);
+  useEffect(() => {
+    setSupplierFilter(null);
+    setExpanded({});
+  }, [regulation]);
+  useEffect(() => {
+    if (!supplierFilter) {
+      setExpanded({});
+      return;
+    }
+    const next: ExpandedState = {};
+    for (const row of tableRows) next[`cnCode:${row.cnCode}`] = true;
+    setExpanded(next);
+  }, [supplierFilter, tableRows]);
 
   const bars = result.bySupplier.slice(0, 8).map((supplier) => ({
     name: supplier.name.split(' ')[0] ?? supplier.name,
@@ -127,18 +147,15 @@ export function ReportScreen({ regulation }: { regulation: Regulation }) {
           </article>
         </div>
         {ready ? (
-          <div className="mt-4 grid gap-3 lg:grid-cols-2">
+          <div className="mt-4 grid gap-3">
             <div className="rounded-[12px] border border-line p-3">
-              <h2 className="px-2 text-[13px] font-medium">{t(locale, 'coverage')}</h2>
-              <PieChart width={320} height={220}>
-                <Pie data={[{ name: t(locale, KNOWN_KEY[regulation]), value: result.known }, { name: t(locale, UNKNOWN_KEY[regulation]), value: result.unknown }]} dataKey="value" nameKey="name" innerRadius={58} outerRadius={80} isAnimationActive={false}>
-                  <Cell fill="#3069E6" />
-                  <Cell fill="#EFEFEF" />
-                </Pie>
-                <Legend />
-                <Tooltip />
-              </PieChart>
-              <p className="px-2 text-[12px] text-tertiary">{formatPercent(result.ratio, locale)} {t(locale, 'known').toLowerCase()}</p>
+              <div className="flex items-baseline justify-between gap-3 px-2">
+                <h2 className="text-[13px] font-medium">{t(locale, 'mosaicTitle')}</h2>
+                <p className="text-[12px] text-tertiary">{formatPercent(result.ratio, locale)} {t(locale, 'known').toLowerCase()}</p>
+              </div>
+              <div className="mt-2">
+                <SupplierMosaic suppliers={result.bySupplier} locale={locale} selectedId={supplierFilter} onSelect={setSupplierFilter} />
+              </div>
             </div>
             <div className="overflow-auto rounded-[12px] border border-line p-3">
               <h2 className="px-2 text-[13px] font-medium">{t(locale, 'bySupplier')}</h2>
@@ -153,9 +170,22 @@ export function ReportScreen({ regulation }: { regulation: Regulation }) {
               </BarChart>
             </div>
           </div>
-        ) : null}
-        <h2 className="mt-6 text-[13px] font-medium">{t(locale, 'articleTable')}</h2>
-        <p className="text-[12px] text-tertiary">{t(locale, 'groupByCn')}</p>
+        ) : (
+          <div className="mt-4 h-[412px] rounded-[12px] border border-line" aria-hidden />
+        )}
+        <div className="mt-6 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="text-[13px] font-medium">{t(locale, 'articleTable')}</h2>
+            <p className="text-[12px] text-tertiary">
+              {selectedSupplier ? t(locale, 'mosaicShowing', { name: selectedSupplier.name }) : t(locale, 'groupByCn')}
+            </p>
+          </div>
+          {selectedSupplier ? (
+            <Button variant="secondary" size="sm" data-testid="mosaic-clear" onClick={() => setSupplierFilter(null)}>
+              {t(locale, 'mosaicClear')}
+            </Button>
+          ) : null}
+        </div>
         <table className="mt-2 w-full text-left">
           <caption className="sr-only">{t(locale, 'articleTable')}</caption>
           <thead className="text-[12px] text-tertiary">
@@ -184,7 +214,7 @@ export function ReportScreen({ regulation }: { regulation: Regulation }) {
               const item = row.original;
               if (!item) return null;
               return (
-                <tr key={row.id} className="border-t border-line" style={{ height: 48 }}>
+                <tr key={row.id} className="border-t border-line" style={{ height: 48 }} data-testid="article-row" data-supplier-id={item.supplierId}>
                   <td className="px-2 text-[13px]"><span className="mono">{item.partNo}</span><span className="block text-tertiary">{item.name}</span></td>
                   <td className="px-2 text-[13px]"><Link className="text-brand" href={`/suppliers/${item.supplierId}`}>{item.supplierName}</Link></td>
                   <td className="px-2 text-[13px] tabular">{item.co2eKg === null ? t(locale, 'unknown') : `${formatNumber(item.co2eKg, locale, 2)} kg`}</td>
