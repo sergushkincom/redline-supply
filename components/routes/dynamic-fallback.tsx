@@ -1,13 +1,15 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { useSyncExternalStore, type ReactNode } from 'react';
-import { CampaignScreen } from '@/components/screens/campaign-screen';
-import { ReportScreen } from '@/components/screens/report-screen';
-import { ReviewScreen } from '@/components/screens/review-screen';
+import { lazy, useSyncExternalStore, type ReactNode } from 'react';
 import { asRegulation } from '@/lib/coverage';
-import { ResponsesRoute } from './responses-route';
-import { SupplierRoute } from './supplier-route';
+
+// Every page carries the not-found page with it, so the screens load only when one is needed.
+const CampaignScreen = lazy(() => import('@/components/screens/campaign-screen').then((m) => ({ default: m.CampaignScreen })));
+const ReportScreen = lazy(() => import('@/components/screens/report-screen').then((m) => ({ default: m.ReportScreen })));
+const ReviewScreen = lazy(() => import('@/components/screens/review-screen').then((m) => ({ default: m.ReviewScreen })));
+const ResponsesRoute = lazy(() => import('./responses-route').then((m) => ({ default: m.ResponsesRoute })));
+const SupplierRoute = lazy(() => import('./supplier-route').then((m) => ({ default: m.SupplierRoute })));
 
 function subscribe() {
   return () => {};
