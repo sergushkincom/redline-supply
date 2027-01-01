@@ -118,7 +118,7 @@ export function SuppliersScreen({ mode }: { mode: 'suppliers' | 'articles' }) {
         </div>
       ) : null}
       {picker && mode === 'suppliers' ? (
-        <fieldset className="grid grid-cols-4 gap-2 border-b border-line px-4 py-3">
+        <fieldset className="grid grid-cols-2 gap-2 md:grid-cols-4 border-b border-line px-4 py-3">
           <legend className="sr-only">{t(locale, 'columnsTitle')}</legend>
           {SUPPLIER_COLUMNS.map((id) => (
             <label key={id} className="flex items-center gap-2 text-[13px]">
@@ -164,9 +164,9 @@ export function SuppliersScreen({ mode }: { mode: 'suppliers' | 'articles' }) {
       ) : null}
       <div className="min-h-0 flex-1">
         {mode === 'suppliers' ? (
-          <DataGrid rows={suppliers} columns={supplierColumns} visible={columns} locale={locale} caption={t(locale, 'suppliers')} selectable selected={selected} onSelectedChange={setSelected} />
+          <DataGrid rows={suppliers} columns={supplierColumns} visible={columns} locale={locale} caption={t(locale, 'suppliers')} cards selectable selected={selected} onSelectedChange={setSelected} />
         ) : (
-          <DataGrid rows={articles} columns={articleColumns} visible={articleColumns.map((column) => column.id)} locale={locale} caption={t(locale, 'articles')} selectable selected={selected} onSelectedChange={setSelected} pageSize={25} />
+          <DataGrid rows={articles} columns={articleColumns} visible={articleColumns.map((column) => column.id)} locale={locale} caption={t(locale, 'articles')} cards selectable selected={selected} onSelectedChange={setSelected} pageSize={25} />
         )}
       </div>
     </div>
