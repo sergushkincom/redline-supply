@@ -24,7 +24,7 @@ test('walks the seven screens and finishes a review', async ({ page }) => {
   await expect(page.getByRole('heading', { name: /What needs you/i })).toBeVisible();
   await page.screenshot({ path: 'docs/screenshots/home.png' });
 
-  await page.getByRole('link', { name: 'Suppliers' }).click();
+  await page.getByRole('navigation').getByRole('link', { name: 'Suppliers', exact: true }).click();
   await expect(page.getByRole('table')).toBeVisible();
   await page.screenshot({ path: 'docs/screenshots/suppliers.png' });
 
