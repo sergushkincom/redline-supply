@@ -39,6 +39,7 @@ export function DataGrid<T extends { id: string }>({
   onSelectedChange,
   pageSize = 20,
   pinName = true,
+  cards = false,
 }: {
   rows: T[];
   columns: GridColumn<T>[];
@@ -50,6 +51,8 @@ export function DataGrid<T extends { id: string }>({
   onSelectedChange?: (next: RowSelectionState) => void;
   pageSize?: number;
   pinName?: boolean;
+  /** Below 768px, one card per row instead of a table that scrolls sideways. Needs a `name` column for the title. */
+  cards?: boolean;
 }) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const defs = useMemo<ColumnDef<T>[]>(() => {
@@ -115,9 +118,73 @@ export function DataGrid<T extends { id: string }>({
   const from = rows.length === 0 ? 0 : page.pageIndex * page.pageSize + 1;
   const to = Math.min(rows.length, (page.pageIndex + 1) * page.pageSize);
 
+  const sortId = sorting[0]?.id ?? '';
+  const sortDesc = sorting[0]?.desc ?? false;
+  const shown = columns.filter((column) => visible.includes(column.id));
+
   return (
-    <div className="flex min-h-0 flex-col">
-      <div className="min-h-0 overflow-auto">
+    <div className="flex h-full min-h-0 flex-col">
+      {cards ? (
+        <div className="min-h-0 flex-1 overflow-auto md:hidden" data-testid="grid-cards">
+          <div className="flex items-center gap-2 border-b border-line bg-muted px-4 py-2 text-[12px] text-tertiary">
+            {selectable ? (
+              <input
+                type="checkbox"
+                aria-label={caption}
+                checked={table.getIsAllPageRowsSelected()}
+                onChange={table.getToggleAllPageRowsSelectedHandler()}
+              />
+            ) : null}
+            <label className="ml-auto flex min-w-0 items-center gap-2">
+              {t(locale, 'sortBy')}
+              <select
+                value={sortId}
+                onChange={(event) => setSorting(event.target.value ? [{ id: event.target.value, desc: sortDesc }] : [])}
+                className="h-[34px] min-w-0 rounded-[6px] border border-line-strong bg-white px-2 text-[13px] text-foreground"
+              >
+                <option value="">—</option>
+                {shown.map((column) => (
+                  <option key={column.id} value={column.id}>{column.header}</option>
+                ))}
+              </select>
+            </label>
+            <button
+              type="button"
+              className="size-[34px] shrink-0 rounded-[6px] border border-line-strong bg-white text-[13px] text-foreground disabled:text-quaternary"
+              aria-label={t(locale, sortDesc ? 'sortDescending' : 'sortAscending')}
+              disabled={!sortId}
+              onClick={() => setSorting([{ id: sortId, desc: !sortDesc }])}
+            >
+              {sortDesc ? '↓' : '↑'}
+            </button>
+          </div>
+          <ul aria-label={caption}>
+            {table.getRowModel().rows.map((row) => {
+              const title = columns.find((column) => column.id === 'name');
+              return (
+                <li key={row.id} className="flex gap-3 border-b border-line px-4 py-3" data-testid="grid-card">
+                  {selectable ? (
+                    <input type="checkbox" className="mt-0.5 shrink-0 self-start" aria-label={row.id} checked={row.getIsSelected()} onChange={row.getToggleSelectedHandler()} />
+                  ) : null}
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[14px] leading-5 font-medium">{title?.cell(row.original)}</p>
+                    <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2">
+                      {shown.filter((column) => column.id !== 'name').map((column) => (
+                        <div key={column.id} className="min-w-0">
+                          <dt className="text-[11px] leading-4 text-tertiary">{column.header}</dt>
+                          <dd className="[&>span]:flex-wrap text-[13px] leading-[18px] break-words text-foreground">{column.cell(row.original)}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          {rows.length === 0 ? <p className="px-4 py-10 text-center text-[13px] text-tertiary">{t(locale, 'emptyFilter')}</p> : null}
+        </div>
+      ) : null}
+      <div className={cn('min-h-0 overflow-auto', cards && 'max-md:hidden')}>
         <table className="w-max min-w-full border-separate border-spacing-0 text-left">
           <caption className="sr-only">{caption}</caption>
           <thead className="sticky top-0 z-10 bg-muted">

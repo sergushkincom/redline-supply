@@ -112,19 +112,24 @@ export function ReportScreen({ regulation }: { regulation: Regulation }) {
   }
 
   return (
-    <div className="flex h-full min-h-0 overflow-hidden rounded-[12px] bg-white shadow-card">
-      <nav className="w-[220px] shrink-0 overflow-auto border-r border-line p-3" aria-label={t(locale, 'reports')}>
-        <p className="px-2 text-[11px] font-medium tracking-[0.06em] text-tertiary">{t(locale, 'pinned')}</p>
-        <Link href="/reports/cbam" className={cn('mt-1 block rounded-[8px] px-2 py-2 text-[13px]', regulation === 'CBAM' ? 'bg-brand-soft text-brand' : 'text-secondary')}>CBAM</Link>
-        <p className="mt-4 px-2 text-[11px] font-medium tracking-[0.06em] text-tertiary">{t(locale, 'dashboards')}</p>
-        <Link href="/suppliers" className="block rounded-[8px] px-2 py-2 text-[13px] text-secondary">{t(locale, 'suppliers')}</Link>
-        <Link href="/articles" className="block rounded-[8px] px-2 py-2 text-[13px] text-secondary">{t(locale, 'articles')}</Link>
-        <p className="mt-4 px-2 text-[11px] font-medium tracking-[0.06em] text-tertiary">{t(locale, 'regulationReports')}</p>
-        {REGULATIONS.map((item) => (
-          <Link key={item} href={`/reports/${item.toLowerCase()}`} className={cn('block rounded-[8px] px-2 py-2 text-[13px]', item === regulation ? 'bg-brand-soft font-medium text-brand' : 'text-secondary')}>{item}</Link>
-        ))}
+    <div className="flex h-full min-h-0 overflow-hidden rounded-[12px] bg-white shadow-card max-md:flex-col">
+      <nav className="shrink-0 overflow-auto border-line p-3 max-md:border-b md:w-[220px] md:border-r" aria-label={t(locale, 'reports')}>
+        {/* The phone keeps only the reports: the pinned one is among them, and the dashboards are in the main menu. */}
+        <div className="max-md:hidden">
+          <p className="px-2 text-[11px] font-medium tracking-[0.06em] text-tertiary">{t(locale, 'pinned')}</p>
+          <Link href="/reports/cbam" className={cn('mt-1 block rounded-[8px] px-2 py-2 text-[13px]', regulation === 'CBAM' ? 'bg-brand-soft text-brand' : 'text-secondary')}>CBAM</Link>
+          <p className="mt-4 px-2 text-[11px] font-medium tracking-[0.06em] text-tertiary">{t(locale, 'dashboards')}</p>
+          <Link href="/suppliers" className="block rounded-[8px] px-2 py-2 text-[13px] text-secondary">{t(locale, 'suppliers')}</Link>
+          <Link href="/articles" className="block rounded-[8px] px-2 py-2 text-[13px] text-secondary">{t(locale, 'articles')}</Link>
+        </div>
+        <p className="px-2 text-[11px] font-medium md:mt-4 tracking-[0.06em] text-tertiary">{t(locale, 'regulationReports')}</p>
+        <div className="max-md:mt-1 max-md:flex max-md:flex-wrap max-md:gap-1" data-testid="report-list">
+          {REGULATIONS.map((item) => (
+            <Link key={item} aria-current={item === regulation ? 'page' : undefined} href={`/reports/${item.toLowerCase()}`} className={cn('block rounded-[8px] px-2 py-2 text-[13px]', item === regulation ? 'bg-brand-soft font-medium text-brand' : 'text-secondary')}>{item}</Link>
+          ))}
+        </div>
       </nav>
-      <div className="min-w-0 flex-1 overflow-auto p-5">
+      <div className="min-h-0 min-w-0 flex-1 overflow-auto p-4 md:p-5">
         <div className="flex items-start justify-between gap-3">
           <div>
             <h1 className="title">{regulation}</h1>
@@ -186,45 +191,47 @@ export function ReportScreen({ regulation }: { regulation: Regulation }) {
             </Button>
           ) : null}
         </div>
-        <table className="mt-2 w-full text-left">
-          <caption className="sr-only">{t(locale, 'articleTable')}</caption>
-          <thead className="text-[12px] text-tertiary">
-            <tr>
-              <th className="px-2 py-2 font-medium">{t(locale, 'partNo')}</th>
-              <th className="px-2 py-2 font-medium">{t(locale, 'suppliers')}</th>
-              <th className="px-2 py-2 font-medium">{t(locale, 'co2e')}</th>
-              <th className="px-2 py-2 font-medium">{t(locale, 'euDefault')}</th>
-              <th className="px-2 py-2 font-medium">{t(locale, 'status')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {table.getRowModel().rows.map((row) => {
-              if (row.getIsGrouped()) {
-                const sample = row.subRows[0]?.original;
+        <div className="mt-2 overflow-x-auto">
+          <table className="w-full text-left">
+            <caption className="sr-only">{t(locale, 'articleTable')}</caption>
+            <thead className="text-[12px] text-tertiary">
+              <tr>
+                <th className="px-2 py-2 font-medium">{t(locale, 'partNo')}</th>
+                <th className="px-2 py-2 font-medium">{t(locale, 'suppliers')}</th>
+                <th className="px-2 py-2 font-medium">{t(locale, 'co2e')}</th>
+                <th className="px-2 py-2 font-medium">{t(locale, 'euDefault')}</th>
+                <th className="px-2 py-2 font-medium">{t(locale, 'status')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {table.getRowModel().rows.map((row) => {
+                if (row.getIsGrouped()) {
+                  const sample = row.subRows[0]?.original;
+                  return (
+                    <tr key={row.id} className="border-t border-line bg-subtle">
+                      <th colSpan={5} scope="colgroup" className="px-2 py-2 text-left text-[13px] font-medium">
+                        <button type="button" aria-expanded={row.getIsExpanded()} onClick={row.getToggleExpandedHandler()}>
+                          {row.getIsExpanded() ? '▾' : '▸'} {String(row.getValue('cnCode'))} · {sample?.category} ({row.subRows.length})
+                        </button>
+                      </th>
+                    </tr>
+                  );
+                }
+                const item = row.original;
+                if (!item) return null;
                 return (
-                  <tr key={row.id} className="border-t border-line bg-subtle">
-                    <th colSpan={5} scope="colgroup" className="px-2 py-2 text-left text-[13px] font-medium">
-                      <button type="button" aria-expanded={row.getIsExpanded()} onClick={row.getToggleExpandedHandler()}>
-                        {row.getIsExpanded() ? '▾' : '▸'} {String(row.getValue('cnCode'))} · {sample?.category} ({row.subRows.length})
-                      </button>
-                    </th>
+                  <tr key={row.id} className="border-t border-line" style={{ height: 48 }} data-testid="article-row" data-supplier-id={item.supplierId}>
+                    <td className="px-2 text-[13px]"><span className="mono">{item.partNo}</span><span className="block text-tertiary">{item.name}</span></td>
+                    <td className="px-2 text-[13px]"><Link className="text-brand" href={`/suppliers/${item.supplierId}`}>{item.supplierName}</Link></td>
+                    <td className="px-2 text-[13px] tabular">{item.co2eKg === null ? t(locale, 'unknown') : `${formatNumber(item.co2eKg, locale, 2)} kg`}</td>
+                    <td className="px-2 text-[13px] tabular">{item.euDefault === null ? '—' : item.euDefault}</td>
+                    <td className="px-2"><Pill tone={item.known ? 'ready' : 'bad'}>{item.known ? t(locale, 'known') : t(locale, 'unknown')}</Pill></td>
                   </tr>
                 );
-              }
-              const item = row.original;
-              if (!item) return null;
-              return (
-                <tr key={row.id} className="border-t border-line" style={{ height: 48 }} data-testid="article-row" data-supplier-id={item.supplierId}>
-                  <td className="px-2 text-[13px]"><span className="mono">{item.partNo}</span><span className="block text-tertiary">{item.name}</span></td>
-                  <td className="px-2 text-[13px]"><Link className="text-brand" href={`/suppliers/${item.supplierId}`}>{item.supplierName}</Link></td>
-                  <td className="px-2 text-[13px] tabular">{item.co2eKg === null ? t(locale, 'unknown') : `${formatNumber(item.co2eKg, locale, 2)} kg`}</td>
-                  <td className="px-2 text-[13px] tabular">{item.euDefault === null ? '—' : item.euDefault}</td>
-                  <td className="px-2"><Pill tone={item.known ? 'ready' : 'bad'}>{item.known ? t(locale, 'known') : t(locale, 'unknown')}</Pill></td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+              })}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );
