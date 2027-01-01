@@ -34,7 +34,7 @@ export function CampaignScreen({ id }: { id: string }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="border-b border-line px-5 pt-4">
           <p className="text-[12px] font-medium text-tertiary">
-            <Link href="/requests" className="text-brand">{t(locale, 'requests')}</Link> / {campaign.name}
+            <Link href="/requests" className="text-brand underline underline-offset-2">{t(locale, 'requests')}</Link> / {campaign.name}
           </p>
           <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
             <h1 className="title">{campaign.name}</h1>

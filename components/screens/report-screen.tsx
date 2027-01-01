@@ -162,7 +162,7 @@ export function ReportScreen({ regulation }: { regulation: Regulation }) {
                 <SupplierMosaic suppliers={result.bySupplier} locale={locale} selectedId={supplierFilter} onSelect={setSupplierFilter} />
               </div>
             </div>
-            <div className="overflow-auto rounded-[12px] border border-line p-3">
+            <div role="region" aria-label={t(locale, 'reports')} tabIndex={0} className="overflow-auto rounded-[12px] border border-line p-3">
               <h2 className="px-2 text-[13px] font-medium">{t(locale, 'bySupplier')}</h2>
               <BarChart width={420} height={220} data={bars}>
                 <CartesianGrid stroke="#ECEDEF" vertical={false} />

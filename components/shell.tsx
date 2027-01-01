@@ -44,8 +44,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   const user = data.users.find((item) => item.role === role) ?? data.users[0];
 
   useEffect(() => {
-    void useDemo.persist.rehydrate()?.catch(() => {
-      useDemo.persist.clearStorage();
+    // zustand leaves `persist` out when the browser blocks site data. The demo then runs without saving.
+    const persist = useDemo.persist as typeof useDemo.persist | undefined;
+    void persist?.rehydrate()?.catch(() => {
+      persist.clearStorage();
     });
   }, []);
 
