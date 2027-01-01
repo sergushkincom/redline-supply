@@ -39,6 +39,8 @@ const dict = {
   unfinishedCount: { en: '{n} suppliers have not answered', de: '{n} Lieferanten haben nicht geantwortet' },
   expiresOn: { en: 'Expires {date}', de: 'Läuft ab {date}' },
   unknownShare: { en: '{unknown} of {total} still unknown', de: '{unknown} von {total} noch unbekannt' },
+  fortnight: { en: 'Next two weeks', de: 'Nächste zwei Wochen' },
+  fortnightBody: { en: 'Deadlines from today through {date}.', de: 'Fristen von heute bis {date}.' },
   emptyTitle: { en: 'Nothing to show', de: 'Nichts zu zeigen' },
   emptyFilter: { en: 'No rows match these filters.', de: 'Keine Zeilen passen zu diesen Filtern.' },
   emptyCampaigns: { en: 'No campaigns yet. Create one when a gap shows up.', de: 'Noch keine Anfragen. Legen Sie eine an, wenn eine Lücke sichtbar wird.' },
