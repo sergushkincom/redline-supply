@@ -1,25 +1,29 @@
-import { dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { FlatCompat } from '@eslint/eslintrc';
+import { defineConfig, globalIgnores } from 'eslint/config';
+import nextVitals from 'eslint-config-next/core-web-vitals';
+import nextTs from 'eslint-config-next/typescript';
 
-const compat = new FlatCompat({
-  baseDirectory: dirname(fileURLToPath(import.meta.url)),
-});
-
-const eslintConfig = [
+const eslintConfig = defineConfig([
+  ...nextVitals,
+  ...nextTs,
   {
-    ignores: [
-      '.next/**',
-      'out/**',
-      'node_modules/**',
-      'lib/mock/data/**',
-      'playwright-report/**',
-      'test-results/**',
-      'next-env.d.ts',
-      'coverage/**',
-    ],
+    // Rules for the React Compiler, new in eslint-config-next 16. This app does not
+    // use the compiler, so they stay off until the components are written for it.
+    rules: {
+      'react-hooks/incompatible-library': 'off',
+      'react-hooks/purity': 'off',
+      'react-hooks/refs': 'off',
+      'react-hooks/set-state-in-effect': 'off',
+    },
   },
-  ...compat.extends('next/core-web-vitals', 'next/typescript'),
-];
+  globalIgnores([
+    '.next/**',
+    'out/**',
+    'lib/mock/data/**',
+    'playwright-report/**',
+    'test-results/**',
+    'next-env.d.ts',
+    'coverage/**',
+  ]),
+]);
 
 export default eslintConfig;

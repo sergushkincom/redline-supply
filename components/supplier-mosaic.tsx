@@ -102,7 +102,7 @@ export function SupplierMosaic({
           const dimmed = selectedId !== null && !selected;
           const showName = tile.w >= 78 && tile.h >= 38;
           const showMeta = tile.w >= 96 && tile.h >= 56;
-          const light = tile.supplier.unknown === 0 || knownRatio(tile.supplier) >= 0.62;
+          const light = tile.supplier.unknown === 0 || knownRatio(tile.supplier) >= 0.75;
           const splitRow = tile.w >= tile.h;
           return (
             <button
@@ -112,7 +112,6 @@ export function SupplierMosaic({
               data-supplier-id={tile.supplier.supplierId}
               data-gap={tile.supplier.unknown > 0 ? 'true' : 'false'}
               aria-pressed={selected}
-              aria-label={tileLabel(tile.supplier, locale)}
               tabIndex={tabStop === tile.supplier.supplierId ? 0 : -1}
               className={cn(
                 'absolute overflow-hidden rounded-[8px] text-left outline-none',
@@ -136,6 +135,7 @@ export function SupplierMosaic({
               onFocus={() => setFocusId(tile.supplier.supplierId)}
               onBlur={() => setFocusId((current) => (current === tile.supplier.supplierId ? null : current))}
             >
+              <span className="sr-only">{tileLabel(tile.supplier, locale)}</span>
               <span className={cn('flex h-full w-full', splitRow ? 'flex-row' : 'flex-col')} aria-hidden>
                 {tile.supplier.known > 0 ? (
                   <span className="min-h-0 min-w-0" style={{ flex: tile.supplier.known, background: fillFor(tile.supplier) }} />
@@ -145,12 +145,12 @@ export function SupplierMosaic({
                 ) : null}
               </span>
               {showName ? (
-                <span className={cn('absolute left-2 top-1.5 right-2 truncate text-[12px] leading-4 font-medium', light ? 'text-white' : 'text-foreground')}>
+                <span aria-hidden className={cn('absolute left-2 top-1.5 right-2 truncate text-[12px] leading-4 font-medium', light ? 'text-white' : 'text-foreground')}>
                   {shortName(tile.supplier.name)}
                 </span>
               ) : null}
               {showMeta ? (
-                <span className={cn('absolute left-2 top-6 right-2 truncate text-[11px] leading-4 tabular', light ? 'text-white/85' : 'text-secondary')}>
+                <span aria-hidden className={cn('absolute left-2 top-6 right-2 truncate text-[11px] leading-4 tabular', light ? 'text-white' : 'text-secondary')}>
                   {formatNumber(total, locale)} · {formatPercent(knownRatio(tile.supplier), locale)}
                 </span>
               ) : null}
@@ -214,7 +214,7 @@ function knownRatio(supplier: CoverageSupplier): number {
 function fillFor(supplier: CoverageSupplier): string {
   if (supplier.unknown === 0) return '#3069E6';
   const ratio = knownRatio(supplier);
-  if (ratio >= 0.75) return '#3D74EA';
+  if (ratio >= 0.75) return '#356CE4';
   if (ratio >= 0.4) return '#5B8AF0';
   return '#7EA0F0';
 }

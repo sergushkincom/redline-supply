@@ -142,7 +142,6 @@ export function RequestProgress({
         data-fill={model.fill}
         data-done={model.responses.done}
         data-total={model.responses.total}
-        aria-label={label}
         aria-describedby={open ? peekId : undefined}
         onPointerDown={(event) => {
           if (event.pointerType === 'mouse' || event.pointerType === 'touch' || event.pointerType === 'pen') {
@@ -193,6 +192,7 @@ export function RequestProgress({
           });
         }}
       >
+        <span className="sr-only">{label}</span>
         {model.steps.map((step, index) => (
           <Step
             key={step.id}

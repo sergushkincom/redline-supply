@@ -156,8 +156,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             </ul>
           </nav>
           <div className="mt-auto border-t border-line/70 p-3">
-            <button type="button" className="flex w-full items-center gap-2 rounded-[8px] p-1 text-left hover:bg-white/60" onClick={() => setMenuOpen((value) => !value)} aria-expanded={menuOpen} aria-label={t(locale, 'menu')}>
-              <span className="flex size-8 items-center justify-center rounded-full bg-white text-[12px] font-medium text-brand">
+            <button type="button" className="flex w-full items-center gap-2 rounded-[8px] p-1 text-left hover:bg-white/60" onClick={() => setMenuOpen((value) => !value)} aria-expanded={menuOpen}>
+              <span className="sr-only">{t(locale, 'menu')}: </span>
+              <span aria-hidden className="flex size-8 items-center justify-center rounded-full bg-white text-[12px] font-medium text-brand">
                 {user?.name.slice(0, 1)}
               </span>
               <span className="min-w-0">

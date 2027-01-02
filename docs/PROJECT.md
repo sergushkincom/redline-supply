@@ -18,7 +18,7 @@ Live URL: https://redline.sergushkin.dev
 
 ## Stack
 
-Next.js 15 (App Router), TypeScript, Tailwind CSS v4, shadcn-style components (owned source, Radix primitives), TanStack Table, Recharts, Zustand, Vitest, Playwright.
+Next.js 16 (App Router), TypeScript, Tailwind CSS v4, shadcn-style components (owned source, Radix primitives), TanStack Table, Recharts, Zustand, Vitest, Playwright.
 
 ## Data
 

@@ -1,13 +1,11 @@
-'use client';
+import { sparklinePath } from '@/lib/sparkline';
 
-import { Line, LineChart } from 'recharts';
-
+/** Drawn by hand: a chart library for one 76 by 28 line doubled the code every page loads. */
 export function Sparkline({ values, up }: { values: number[]; up: boolean }) {
-  const data = values.map((value, index) => ({ index, value }));
   return (
-    <LineChart width={76} height={28} data={data} margin={{ top: 4, right: 2, bottom: 2, left: 2 }}>
-      <Line type="monotone" dataKey="value" stroke={up ? '#2D5E55' : '#C14F39'} strokeWidth={1.5} dot={false} isAnimationActive={false} />
-    </LineChart>
+    <svg width={76} height={28} viewBox="0 0 76 28" aria-hidden className="shrink-0">
+      <path d={sparklinePath(values, { left: 2, right: 74, top: 4, bottom: 26 })} fill="none" stroke={up ? '#2D5E55' : '#C14F39'} strokeWidth={1.5} />
+    </svg>
   );
 }
 
