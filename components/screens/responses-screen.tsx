@@ -141,7 +141,7 @@ export function ResponsesScreen({ id, compare }: { id: string; compare?: string 
       <div className="border-b border-line px-5 pt-4">
         <h1 className="sr-only">{t(locale, 'titleResponses', { name: campaign.name })}</h1>
         <p className="text-[12px] font-medium text-tertiary">
-          <Link href="/requests" className="text-brand">{t(locale, 'requests')}</Link> / {campaign.name}
+          <Link href="/requests" className="text-brand underline underline-offset-2">{t(locale, 'requests')}</Link> / {campaign.name}
         </p>
         <CampaignTabs id={id} active="responses" responses={stats.responses} />
         <div className="mt-3 flex gap-2 pb-3">

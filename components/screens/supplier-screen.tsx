@@ -43,7 +43,7 @@ export function SupplierScreen({ id, tab }: { id: string; tab: string }) {
         <span className="flex size-14 items-center justify-center rounded-[12px] bg-brand-soft text-[18px] font-medium text-brand">{supplier.name.slice(0, 1)}</span>
         <div className="min-w-0">
           <p className="text-[12px] font-medium text-tertiary">
-            <Link href="/suppliers" className="text-brand">{t(locale, 'suppliers')}</Link> / {supplier.name}
+            <Link href="/suppliers" className="text-brand underline underline-offset-2">{t(locale, 'suppliers')}</Link> / {supplier.name}
           </p>
           <h1 className="title truncate">{supplier.name}</h1>
           <p className="text-[13px] text-secondary">
